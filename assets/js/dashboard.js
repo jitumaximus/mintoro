@@ -11,10 +11,14 @@
     '1H RSI LONG (v1)': 'Momentum-exhaustion longs, first version (retired 27 Nov)',
     '1H RSI SHORT (v1)': 'Momentum-exhaustion shorts, first version (retired 27 Nov)',
     'EMA20 PULLBACK': 'Trend pullbacks, both sides (retired 27 Nov)',
-    '1H RSI LONG': 'Momentum-exhaustion longs',
-    '1H RSI SHORT': 'Momentum-exhaustion shorts',
-    'EMA20 LONG': 'Trend pullbacks, long side',
-    'EMA20 SHORT': 'Trend pullbacks, short side',
+    '1H RSI LONG': 'Momentum-exhaustion longs (retired 29 Nov)',
+    '1H RSI SHORT': 'Momentum-exhaustion shorts (retired 29 Nov)',
+    'EMA20 LONG': 'Trend pullbacks, long side (retired 29 Nov)',
+    'EMA20 SHORT': 'Trend pullbacks, short side (retired 29 Nov)',
+    '4H RETRACE LONG (v2)': 'Big-candle retracements, long side (retired 29 Nov, continues in the long book)',
+    '4H RETRACE SHORT (v2)': 'Big-candle retracements, short side (retired 29 Nov, continues in the short book)',
+    'LONG BOOK': 'Shared long book: big-candle retracements and range breakouts',
+    'SHORT BOOK': 'Shared short book: big-candle retracements and range breakdowns',
     '4H RETRACE LONG': 'Big-candle retracements, long side',
     '4H RETRACE SHORT': 'Big-candle retracements, short side',
     '2H RSI SHORT': 'Momentum-exhaustion shorts',
@@ -22,19 +26,20 @@
     '1H BREAKOUT': 'Range breakouts, long side',
     '1H BREAKDOWN': 'Range breakdowns, short side'
   };
-  var ICON = { 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD' };
+  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD' };
   var KIND = { ENTRY: 'ENTER', RSI1H_SIGNAL: 'SIGNAL', RSI1H_SKIP: 'SKIP', RSI1H_SCAN: 'SCAN', POC_ORDER: 'ORDER', POC_FILLED: 'FILL',
     POC_MISSED: 'MISS', POC_ORDER_CANCELLED: 'CANCEL', RSI1H_STOP_WIDENED: 'STOP', BREAKEVEN: 'BE', POC_BUILT: 'POC', STARTED: 'START' };
 
   // colour follows the book, never its position (six validated slots, site.css --c0..--c5)
-  var COLOR = { '1H RSI LONG': 0, '1H RSI SHORT': 1, 'EMA20 LONG': 2, 'EMA20 SHORT': 3, '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5 };
+  var COLOR = { 'LONG BOOK': 0, 'SHORT BOOK': 4, '1H RSI LONG': 0, '1H RSI SHORT': 1, 'EMA20 LONG': 2, 'EMA20 SHORT': 3,
+    '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5 };
   function colorOf(name, i) { return COLOR[name] !== undefined ? COLOR[name] : i % 6; }
   function q(f) { return document.querySelector('[data-f="' + f + '"]'); }
   var cur = BOT === 'nse' ? 'INR' : 'USD';
   var state = { seen: {}, seenCount: 0, first: true, hot: 0, lastLine: null };
   var orb = null, orbX = null;
 
-  function evKey(e) { return [e.time, e.kind, e.symbol, e.value, e.book].join('|'); }
+  function evKey(e) { return [e.time, e.kind, e.symbol, e.value, e.book, e.strategy].join('|'); }
   function kindClass(e) {
     if (e.kind === 'EXIT') return e.value >= 0 ? 'k-exit-win' : 'k-exit-loss';
     if (e.kind === 'ENTRY' || e.kind === 'POC_FILLED') return 'k-entry';
@@ -183,7 +188,8 @@
           h('div', { class: 'nm' }, sw, h('span', { text: it.b.name }), h('span', { class: 'tag', hidden: true })),
           h('div', { class: 'bal' }),
           h('div', { class: 'chg' }),
-          h('p', { class: 'meta' })));
+          h('p', { class: 'meta' }),
+          h('div', { class: 'strats' })));
       });
     }
     items.forEach(function (it, i) {
@@ -204,6 +210,21 @@
         ? ' · open trade' + (ps.length > 1 ? 's ' : ' ') + M.money(upnl, cur, { signed: true }) : '';
       el.querySelector('.meta').textContent = 'Started ' + M.money(b.start_balance, cur, { compact: true }) + ' · now ' + share.toFixed(1) +
         '% of balance\n' + b.trades + ' trades · ' + b.wins + 'W / ' + b.losses + 'L · ' + wr + open;
+      renderStrats(el.querySelector('.strats'), b.strategies);
+    });
+  }
+
+  // shared books (29 Nov 2026): the book's split by strategy (trades, wins, P&L, open)
+  function renderStrats(box, list) {
+    box.hidden = !list || !list.length;
+    if (box.hidden) return;
+    box.textContent = '';
+    list.forEach(function (s) {
+      var wr = s.trades ? Math.round(s.wins / s.trades * 100) + '%' : '—';
+      box.appendChild(h('div', { class: 'st-row' },
+        h('span', { class: 'st-n', text: s.name }),
+        h('span', { class: 'st-t', text: s.trades + ' trades · ' + s.wins + 'W / ' + s.losses + 'L · ' + wr + (s.open ? ' · ' + s.open + ' open' : '') }),
+        h('span', { class: 'st-p ' + (s.pnl > 0 ? 'accent' : s.pnl < 0 ? 'red' : 'muted'), text: M.money(s.pnl, cur, { signed: true }) })));
     });
   }
 
@@ -500,7 +521,7 @@
         pnlEl.className = 'pnl ' + (p.unrealised_pnl >= 0 ? 'accent' : 'red');
       }
       tradeBar(el, p);
-      el.querySelector('[data-x="book"]').textContent = b.name + ' · since ' + evTime(p.opened_at) + ' IST';
+      el.querySelector('[data-x="book"]').textContent = b.name + (p.strategy ? ' · ' + p.strategy : '') + ' · since ' + evTime(p.opened_at) + ' IST';
       el.querySelector('[data-x="entry"]').textContent = M.price(p.entry);
       el.querySelector('[data-x="now"]').textContent = p.mark_price === null || p.mark_price === undefined ? '— (waiting for the live price)'
         : M.price(p.mark_price) + (typeof p.price_move_pct === 'number' ? ' (price ' + M.pct(p.price_move_pct, true) + ')' : '');
@@ -615,7 +636,8 @@
             h('span', { class: cls + (e.kind === 'ENTRY' || e.kind === 'EXIT' ? ' kb' : ''), text: KIND[e.kind] || e.kind }), ' ',
             h('span', { text: M.shortSym(e.symbol || '') }), ' ',
             h('span', { class: cls, text: evValue(e) })),
-          h('div', { class: 'why', text: [e.book, e.kind === 'EXIT' ? e.reason : null].filter(Boolean).join(' · ') })));
+          h('div', { class: 'why', text: [e.book, e.strategy && e.strategy !== e.book ? e.strategy : null,
+            e.kind === 'EXIT' ? e.reason : null].filter(Boolean).join(' · ') })));
         if (fresh) state.seen[evKey(e)] = 1;
       });
       box.textContent = '';
