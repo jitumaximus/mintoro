@@ -530,10 +530,13 @@
       var sm = typeof p.stop_pct_margin === 'number' ? p.stop_pct_margin : null;
       // EMA20 PULLBACK: until breakeven the nearer stop is a 5m close beyond a level (close_stop); the hard stop then
       // gets its own row. The API's stop_price_pct / stop_pct_margin are for close_stop in that case.
-      var cs = typeof p.close_stop === 'number';
+      // 1H BREAKOUT (29 Nov 2026): the same, but only the distance is published (close_stop_pct), not the level
+      var cp = typeof p.close_stop_pct === 'number';
+      var cs = typeof p.close_stop === 'number' || cp;
       if (cs && typeof p.stop_price_pct === 'number') sp = p.stop_price_pct.toFixed(2) + '%';
-      el.querySelector('[data-x="stop"]').textContent = (cs ? 'close ' + (p.side === 'long' ? 'below ' : 'above ') + M.price(p.close_stop)
-        : M.price(p.stop)) + (sp === null ? '' : sm === null ? ' (' + sp + ')'
+      var where = p.side === 'long' ? 'below ' : 'above ';
+      el.querySelector('[data-x="stop"]').textContent = (cp ? '5m close ' + where + 'the ' + (p.close_stop_kind || 'level')
+        : cs ? 'close ' + where + M.price(p.close_stop) : M.price(p.stop)) + (sp === null ? '' : sm === null ? ' (' + sp + ')'
         : ' (price ' + sp + ' · ' + mpct(sm) + (sm > 0 ? ' locked' : '') + ')');
       el.querySelector('[data-x="hard-t"]').hidden = el.querySelector('[data-x="hard"]').hidden = !cs;
       el.querySelector('[data-x="hard"]').textContent = cs ? M.price(p.stop) +
@@ -558,7 +561,9 @@
   // stop -> entry -> now on one line: how far the trade has gone, and how close it is to its stop
   function tradeBar(el, p) {
     var bar = el.querySelector('.tbar');
-    var stop = typeof p.close_stop === 'number' ? p.close_stop : p.stop, now = p.mark_price, entry = p.entry;
+    var stop = typeof p.close_stop === 'number' ? p.close_stop
+      : typeof p.close_stop_pct === 'number' && p.entry ? p.entry * (1 - (p.side === 'short' ? -1 : 1) * p.close_stop_pct / 100)
+      : p.stop, now = p.mark_price, entry = p.entry;
     if (typeof stop !== 'number' || typeof now !== 'number' || typeof entry !== 'number' || !entry) { bar.hidden = true; return; }
     bar.hidden = false;
     var d = p.side === 'short' ? -1 : 1;                // left = against the trade, right = in its favour
