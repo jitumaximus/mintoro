@@ -535,9 +535,10 @@
       var cs = typeof p.close_stop === 'number' || cp;
       if (cs && typeof p.stop_price_pct === 'number') sp = p.stop_price_pct.toFixed(2) + '%';
       var where = p.side === 'long' ? 'below ' : 'above ';
-      el.querySelector('[data-x="stop"]').textContent = (cp ? '5m close ' + where + 'the ' + (p.close_stop_kind || 'level')
-        : cs ? 'close ' + where + M.price(p.close_stop) : M.price(p.stop)) + (sp === null ? '' : sm === null ? ' (' + sp + ')'
-        : ' (price ' + sp + ' · ' + mpct(sm) + (sm > 0 ? ' locked' : '') + ')');
+      el.querySelector('[data-x="stop"]').textContent = cp
+        ? (sp || '') + (sm === null ? '' : ' · ' + mpct(sm) + (sm > 0 ? ' locked' : ''))      // distance only, no level
+        : (cs ? 'close ' + where + M.price(p.close_stop) : M.price(p.stop)) + (sp === null ? '' : sm === null ? ' (' + sp + ')'
+          : ' (price ' + sp + ' · ' + mpct(sm) + (sm > 0 ? ' locked' : '') + ')');
       el.querySelector('[data-x="hard-t"]').hidden = el.querySelector('[data-x="hard"]').hidden = !cs;
       el.querySelector('[data-x="hard"]').textContent = cs ? M.price(p.stop) +
         (p.entry ? ' (' + (Math.abs(p.stop / p.entry - 1) * 100).toFixed(2) + '%)' : '') : '';
