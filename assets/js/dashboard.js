@@ -17,10 +17,10 @@
     'EMA20 SHORT': 'Trend pullbacks, short side (retired 29 Nov)',
     '4H RETRACE LONG (v2)': 'Big-candle retracements, long side (retired 29 Nov, continues in the long book)',
     '4H RETRACE SHORT (v2)': 'Big-candle retracements, short side (retired 29 Nov, continues in the short book)',
-    'LONG BOOK': 'Shared long book: big-candle retracements and range breakouts',
-    'SHORT BOOK': 'Shared short book: big-candle retracements and range breakdowns',
-    '4H RETRACE LONG': 'Big-candle retracements, long side',
-    '4H RETRACE SHORT': 'Big-candle retracements, short side',
+    'LONG BOOK (v1)': 'Shared long book: big-candle retracements and range breakouts (retired 1 Dec)',
+    'SHORT BOOK (v1)': 'Shared short book: big-candle retracements and range breakdowns (retired 1 Dec)',
+    '4H RETRACE LONG': 'Big-candle retracements, long side · up to 3 trades',
+    '4H RETRACE SHORT': 'Big-candle retracements, short side · up to 3 trades',
     '2H RSI SHORT': 'Momentum-exhaustion shorts',
     '2H RSI LONG': 'Momentum-exhaustion longs',
     '1H BREAKOUT': 'Range breakouts, long side',
@@ -208,8 +208,11 @@
       var upnl = priced.reduce(function (a, p) { return a + p.unrealised_pnl; }, 0);
       var open = ps.length && priced.length === ps.length
         ? ' · open trade' + (ps.length > 1 ? 's ' : ' ') + M.money(upnl, cur, { signed: true }) : '';
+      // 1 Dec 2026: books with trade slots show their cash (balance minus margin in open trades) and slots in use
+      var slots = typeof b.max_open === 'number' && typeof b.cash === 'number'
+        ? '\nCash ' + M.money(b.cash, cur) + ' · ' + ps.length + ' of ' + b.max_open + ' trade slots in use' : '';
       el.querySelector('.meta').textContent = 'Started ' + M.money(b.start_balance, cur, { compact: true }) + ' · now ' + share.toFixed(1) +
-        '% of balance\n' + b.trades + ' trades · ' + b.wins + 'W / ' + b.losses + 'L · ' + wr + open;
+        '% of balance\n' + b.trades + ' trades · ' + b.wins + 'W / ' + b.losses + 'L · ' + wr + open + slots;
       renderStrats(el.querySelector('.strats'), b.strategies);
     });
   }
@@ -229,6 +232,14 @@
   }
 
   // ---------- past strategies (paused / retired) ----------
+  // retired shared books (1 Dec 2026): their split by strategy, one line
+  function splitText(list) {
+    if (!list || !list.length) return '';
+    return list.map(function (s) {
+      return s.name + ' ' + s.trades + ' trades, ' + M.money(s.pnl, cur, { signed: true });
+    }).join(' · ');
+  }
+
   function lastTradeTime(b) {
     var eq = b.equity || [];
     return eq.length > 1 ? eq[eq.length - 1].time : null;
@@ -257,7 +268,8 @@
       var last = lastTradeTime(b);
       var ran = (b.since ? M.dayMonth(b.since) : '—') + ' – ' + (last ? M.dayMonth(last) : b.trades ? '—' : 'no trades');
       rows.push(h('tr', null,
-        h('th', { scope: 'row' }, h('span', { class: 'pn', text: b.name }), h('span', { class: 'pd', text: DESC[b.name] || '' })),
+        h('th', { scope: 'row' }, h('span', { class: 'pn', text: b.name }), h('span', { class: 'pd', text: DESC[b.name] || '' }),
+          splitText(b.strategies) ? h('span', { class: 'pd', text: splitText(b.strategies) }) : null),
         h('td', { 'data-label': 'Status' }, h('span', { class: 'pill ' + (b.state || 'retired'), text: b.state === 'paused' ? 'Paused' : 'Retired' })),
         h('td', { class: 'num', 'data-label': 'Active', text: ran }),
         h('td', { class: 'num', 'data-label': 'Trades', text: String(b.trades) }),
