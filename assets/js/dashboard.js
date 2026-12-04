@@ -19,20 +19,24 @@
     '4H RETRACE SHORT (v2)': 'Big-candle retracements, short side (retired 29 Nov, continues in the short book)',
     'LONG BOOK (v1)': 'Shared long book: big-candle retracements and range breakouts (retired 1 Dec)',
     'SHORT BOOK (v1)': 'Shared short book: big-candle retracements and range breakdowns (retired 1 Dec)',
+    '4H RETRACE LONG (v3)': 'Big-candle retracements, long side (1–4 Dec, retired 4 Dec)',
+    '4H RETRACE SHORT (v3)': 'Big-candle retracements, short side (1–4 Dec, retired 4 Dec)',
     '4H RETRACE LONG': 'Big-candle retracements, long side · up to 3 trades',
     '4H RETRACE SHORT': 'Big-candle retracements, short side · up to 3 trades',
+    'FIB 61.8 LONG': 'Pullbacks after a strong move up, long side · up to 3 trades',
+    'FIB 61.8 SHORT': 'Pullbacks after a strong move down, short side · up to 3 trades',
     '2H RSI SHORT': 'Momentum-exhaustion shorts',
     '2H RSI LONG': 'Momentum-exhaustion longs',
     '1H BREAKOUT': 'Range breakouts, long side',
     '1H BREAKDOWN': 'Range breakdowns, short side'
   };
-  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD' };
+  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'FIB 61.8 LONG': 'FL', 'FIB 61.8 SHORT': 'FS', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD' };
   var KIND = { ENTRY: 'ENTER', RSI1H_SIGNAL: 'SIGNAL', RSI1H_SKIP: 'SKIP', RSI1H_SCAN: 'SCAN', POC_ORDER: 'ORDER', POC_FILLED: 'FILL',
     POC_MISSED: 'MISS', POC_ORDER_CANCELLED: 'CANCEL', RSI1H_STOP_WIDENED: 'STOP', BREAKEVEN: 'BE', POC_BUILT: 'POC', STARTED: 'START' };
 
   // colour follows the book, never its position (six validated slots, site.css --c0..--c5)
   var COLOR = { 'LONG BOOK': 0, 'SHORT BOOK': 4, '1H RSI LONG': 0, '1H RSI SHORT': 1, 'EMA20 LONG': 2, 'EMA20 SHORT': 3,
-    '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5 };
+    '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5, 'FIB 61.8 LONG': 0, 'FIB 61.8 SHORT': 1 };
   function colorOf(name, i) { return COLOR[name] !== undefined ? COLOR[name] : i % 6; }
   function q(f) { return document.querySelector('[data-f="' + f + '"]'); }
   var cur = BOT === 'nse' ? 'INR' : 'USD';
@@ -106,7 +110,7 @@
     if (!w.length) return 'Nothing armed · scanning';
     if (w[0].distance_pct !== undefined) return 'Next: ' + M.shortSym(w[0].symbol) + ' · ' + M.watchNote(w[0]).replace('POC ', '');
     if (w[0].detail !== undefined && w[0].rsi_2h === undefined) return 'Watching ' + b.watch_count + ' ranges';
-    if (w[0].kind === 'pullback' || w[0].kind === 'retrace') return 'Armed: ' + w.slice(0, 3).map(function (x) { return M.shortSym(x.symbol) + ' ' + x.side; }).join(' · ');
+    if (w[0].kind === 'pullback' || w[0].kind === 'retrace' || w[0].kind === 'fib') return 'Armed: ' + w.slice(0, 3).map(function (x) { return M.shortSym(x.symbol) + ' ' + x.side; }).join(' · ');
     return 'Armed: ' + w.slice(0, 2).map(function (x) {
       var r = typeof x.rsi_1h === 'number' ? x.rsi_1h : x.rsi_2h;
       return M.shortSym(x.symbol) + ' ' + (typeof r === 'number' ? r.toFixed(1) : '');
