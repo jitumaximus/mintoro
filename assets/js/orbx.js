@@ -53,14 +53,14 @@
     function drawOrb(dt) {
       var x = O.x, W = O.W, H = O.H; x.clearRect(0, 0, W, H);
       if (T - colAt > 1) { colAt = T; readColors(); }
-      var K = C.dark ? 1 : 1.5;                               // light theme: stronger ink, no additive glow
+      var K = C.dark ? 1.2 : 1.5;                             // light theme: stronger ink, no additive glow; dark +20% (grey panel, 6 Dec 2026)
       var uni = st.uni, N = uni.length || 300;
       if (!dirs || dirsN !== N) { dirs = makeDirs(N); dirsN = N; symIndex = {}; uni.forEach(function (s, i) { symIndex[s] = i; }); }
       var g = geom(), cx = g.cx, cy = g.cy, R = g.R, rot = T * 0.07, tilt = 0.25, energy = st.running ? 1 : 0.35;
       var ct = Math.cos(tilt), s2 = Math.sin(tilt), cr = Math.cos(rot), sr = Math.sin(rot);
       var mood = st.mood, tone = mood >= 0 ? mix(C.cyan, C.green, mood) : mix(C.cyan, C.red, -mood * 0.6);
       var glow = x.createRadialGradient(cx, cy, 0, cx, cy, R * 1.25);
-      glow.addColorStop(0, rgba(tone, (C.dark ? .22 : .12) * energy)); glow.addColorStop(0.5, rgba(tone, .05 * energy)); glow.addColorStop(1, rgba(tone, 0));
+      glow.addColorStop(0, rgba(tone, (C.dark ? .264 : .12) * energy)); glow.addColorStop(0.5, rgba(tone, (C.dark ? .06 : .05) * energy)); glow.addColorStop(1, rgba(tone, 0));
       x.fillStyle = glow; x.beginPath(); x.arc(cx, cy, R * 1.25, 0, TAU); x.fill();
       if (st.running) scanI = (scanI + dt * 60) % N;
       var ps = [];
@@ -81,8 +81,8 @@
         x.strokeStyle = rgba(c, ((0.05 + 0.22 * dep) * (hot ? 2.2 : 1) * K + lit * 0.5) * energy); x.lineWidth = hot || lit > 0.3 ? 1.1 : 0.7;
         x.beginPath(); x.moveTo(cx + (p.x - cx) * 0.08, cy + (p.y - cy) * 0.08); x.lineTo(p.x, p.y); x.stroke();
         var r = (0.8 + 1.6 * dep) * (hot ? 1.6 : 1) + lit * 1.5 + gold * 1.2;
-        if (gold > 0.2 && !hot) { x.strokeStyle = rgba(C.gold, (0.25 + 0.5 * dep) * gold * energy); x.lineWidth = 0.8; x.beginPath(); x.arc(p.x, p.y, r + 2.2, 0, TAU); x.stroke(); }
-        x.fillStyle = rgba(c, (0.25 + 0.65 * dep + lit * 0.4) * (0.4 + 0.6 * energy) * (C.dark ? 1 : 1.1)); x.beginPath(); x.arc(p.x, p.y, r, 0, TAU); x.fill();
+        if (gold > 0.2 && !hot) { x.strokeStyle = rgba(C.gold, (0.25 + 0.5 * dep) * gold * energy * (C.dark ? 1.2 : 1)); x.lineWidth = 0.8; x.beginPath(); x.arc(p.x, p.y, r + 2.2, 0, TAU); x.stroke(); }
+        x.fillStyle = rgba(c, (0.25 + 0.65 * dep + lit * 0.4) * (0.4 + 0.6 * energy) * (C.dark ? 1.2 : 1.1)); x.beginPath(); x.arc(p.x, p.y, r, 0, TAU); x.fill();
         proj[p.i] = p;
       });
       x.globalCompositeOperation = 'source-over';
