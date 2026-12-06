@@ -557,6 +557,39 @@ table.sr-only { display: block; }
 .tb-lab .l-now { top: 21px; font-weight: 600; }
 .tb-lab .l-stop { color: var(--red); }
 
+/* 6 Dec 2026, crypto trade bar in R: stop (left, losing) -> entry -> target (right, winning) */
+.rbar { margin-top: 16px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rb-cap { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: end; line-height: 1.3; }
+.rb-cap .rb-dir { text-align: center; }
+.rb-nowrow { position: relative; height: 26px; }
+.rb-nowlab { position: absolute; bottom: 6px; left: 0; white-space: nowrap; font-size: 12px; font-weight: 600; }
+.rb-track { position: relative; height: 10px; border-radius: 5px; background: var(--surface2); }
+.rb-zone, .rb-fill { position: absolute; top: 0; bottom: 0; }
+.rb-zone.loss { background: color-mix(in srgb, var(--red) 15%, transparent); border-radius: 5px 0 0 5px; }
+.rb-zone.win { background: color-mix(in srgb, var(--accent) 15%, transparent); border-radius: 0 5px 5px 0; }
+.rb-fill { top: 2px; bottom: 2px; transition: left .7s ease, width .7s ease; }
+.rb-fill.up { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.rb-fill.down { background: color-mix(in srgb, var(--red) 65%, transparent); }
+.rb-tick { position: absolute; top: -6px; width: 2px; height: 22px; margin-left: -1px; border-radius: 1px; }
+.rb-tick.t-stop { background: var(--red); } .rb-tick.t-stop.off { background: var(--dash); }
+.rb-tick.t-entry { background: var(--fg); }
+.rb-tick.t-target { background: var(--accent); }
+.rb-tick.t-trail { width: 0; top: -8px; height: 26px; border-radius: 0; border-left: 2px dashed var(--violet); }
+.rb-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+  border: 2px solid var(--surface); transition: left .7s ease; }
+.rb-dot.up { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.rb-dot.down { background: var(--red); box-shadow: 0 0 0 4px color-mix(in srgb, var(--red) 14%, transparent); }
+.rb-marks { position: relative; height: 46px; margin-top: 8px; }
+.rb-m { position: absolute; top: 0; white-space: nowrap; line-height: 1.35; }
+.rb-m b, .rb-m span { display: block; }
+.rb-m b { font-size: 10.5px; letter-spacing: .04em; }
+.rb-m.m-stop b, .rb-m.m-stop .pc { color: var(--red); }
+.rb-m.m-entry b { color: var(--fg); }
+.rb-m.m-target b, .rb-m.m-target .pc { color: var(--accent-text); }
+.rb-m.m-trail b { color: var(--violet-text); }
+.rb-m.off, .rb-m.off b, .rb-m.off .pc { color: var(--muted); opacity: .6; }
+.rb-dist { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
 /* live log: book colour dot, entry / exit as badges */
 .log .bk-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 6px currentColor; }
 .log .kb { border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 700; letter-spacing: .04em; }

@@ -575,9 +575,96 @@
     });
   }
 
+  // 6 Dec 2026, crypto: stop -> entry -> target in R (stop = -1R, entry = 0, target = its R). The left end always means
+  // losing and the right end winning, for longs and shorts alike. Every level comes from the API (no strategy here).
+  function rBar(el, p) {
+    var bar = el.querySelector('.rbar');
+    var r = p.r, entry = p.entry, now = p.mark_price;
+    var ok = BOT !== 'nse' && [r, entry, now, p.orig_stop, p.target, p.stop].every(function (v) { return typeof v === 'number'; }) && r > 0;
+    if (!ok) { if (bar) bar.hidden = true; return false; }
+    if (!bar) {
+      bar = h('div', { class: 'rbar' },
+        h('div', { class: 'rb-cap', 'aria-hidden': 'true' }, h('span', { text: '\u2190 loss side' }), h('span', { class: 'rb-dir' }),
+          h('span', { text: 'profit side \u2192' })),
+        h('div', { class: 'rb-nowrow' }, h('span', { class: 'rb-nowlab' })),
+        h('div', { class: 'rb-track', 'aria-hidden': 'true' }, h('i', { class: 'rb-zone loss' }), h('i', { class: 'rb-zone win' }),
+          h('i', { class: 'rb-fill' }), h('i', { class: 'rb-tick t-stop' }), h('i', { class: 'rb-tick t-entry' }),
+          h('i', { class: 'rb-tick t-target' }), h('i', { class: 'rb-tick t-trail' }), h('i', { class: 'rb-dot' })),
+        h('div', { class: 'rb-marks' },
+          h('div', { class: 'rb-m m-stop' }, h('b', { text: 'STOP' }), h('span'), h('span', { class: 'pc' })),
+          h('div', { class: 'rb-m m-entry' }, h('b', { text: 'ENTRY' }), h('span')),
+          h('div', { class: 'rb-m m-trail' }, h('b', { text: 'TRAIL STOP' }), h('span')),
+          h('div', { class: 'rb-m m-target' }, h('b', { text: 'TARGET' }), h('span'), h('span', { class: 'pc' }))),
+        h('p', { class: 'rb-dist' }));
+      var old = el.querySelector('.tbar');
+      old.parentNode.insertBefore(bar, old.nextSibling);
+    }
+    bar.hidden = false;
+    var d = p.side === 'short' ? -1 : 1;
+    function R(v) { return (v - entry) * d / r; }
+    var sR = -1, tR = R(p.target), nR = R(now), cR = R(p.stop);
+    var trail = !!p.trail_moved && cR > sR;
+    var lo = Math.min(sR, nR), hi = Math.max(tR, nR, 0.5);
+    function f(v) { return (v - lo) / (hi - lo) * 100; }
+    function pos(node, v) { node.style.left = f(v).toFixed(2) + '%'; }
+    function span(node, a, b) { node.style.left = f(Math.min(a, b)).toFixed(2) + '%'; node.style.width = (Math.abs(b - a) / (hi - lo) * 100).toFixed(2) + '%'; }
+    function sR1(v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1) + 'R'; }
+    function book(v) { return typeof v === 'number' ? (v < 0 ? '\u2212' : '+') + Math.abs(v).toFixed(1) + '% of book' : ''; }
+    bar.querySelector('.rb-dir').textContent = d > 0 ? 'price rising = moving right (long)' : 'price falling = moving right (short)';
+    span(bar.querySelector('.rb-zone.loss'), sR, 0);
+    span(bar.querySelector('.rb-zone.win'), 0, tR);
+    var up = nR >= 0, fill = bar.querySelector('.rb-fill');
+    span(fill, 0, nR);
+    fill.className = 'rb-fill ' + (up ? 'up' : 'down');
+    pos(bar.querySelector('.t-stop'), sR);
+    bar.querySelector('.t-stop').classList.toggle('off', trail);
+    pos(bar.querySelector('.t-entry'), 0);
+    pos(bar.querySelector('.t-target'), tR);
+    var tt = bar.querySelector('.t-trail');
+    tt.hidden = !trail;
+    if (trail) pos(tt, cR);
+    var dot = bar.querySelector('.rb-dot');
+    pos(dot, nR);
+    dot.className = 'rb-dot ' + (up ? 'up' : 'down');
+    var nl = bar.querySelector('.rb-nowlab');
+    nl.textContent = 'NOW ' + M.price(now) + ' (' + sR1(nR) + ')';
+    nl.className = 'rb-nowlab ' + (up ? 'accent' : 'red');
+    var NW = nl.parentNode.clientWidth, nx = f(nR) / 100 * NW, nw = nl.offsetWidth;   // over the dot, kept inside
+    nl.style.left = Math.max(0, Math.min(nx - nw / 2, NW - nw)).toFixed(1) + 'px';
+    // marks under the track: label, price, % of book; a mark that would overlap its left neighbour drops a row
+    var ms = bar.querySelector('.m-stop'), me = bar.querySelector('.m-entry'), mt = bar.querySelector('.m-target'), mr = bar.querySelector('.m-trail');
+    ms.children[1].textContent = M.price(p.orig_stop);
+    ms.children[2].textContent = book(typeof p.orig_loss_pct === 'number' ? -p.orig_loss_pct : null);
+    ms.classList.toggle('off', trail);
+    me.children[1].textContent = M.price(entry);
+    mt.children[1].textContent = M.price(p.target);
+    mt.children[2].textContent = book(p.target_pct);
+    mr.hidden = !trail;
+    if (trail) mr.children[1].textContent = M.price(p.stop);
+    var box = bar.querySelector('.rb-marks'), W = box.clientWidth, rows = [-1e9, -1e9], used = 1;
+    [[ms, sR], [me, 0], [mr, cR], [mt, tR]].filter(function (m) { return !m[0].hidden; })
+      .sort(function (a, b) { return a[1] - b[1]; })
+      .forEach(function (m) {
+        var node = m[0], x = f(m[1]) / 100 * W, w = node.offsetWidth;
+        var al = x < w / 2 ? 0 : x > W - w / 2 ? 1 : 0.5;          // ends: aligned to the edge, else centred
+        node.style.left = (x / (W || 1) * 100).toFixed(2) + '%';
+        node.style.transform = 'translateX(' + (-al * 100) + '%)';
+        node.style.textAlign = al === 0 ? 'left' : al === 1 ? 'right' : 'center';
+        var left = x - al * w, row = left >= rows[0] + 8 ? 0 : 1;
+        rows[row] = left + w;
+        node.style.top = row ? '46px' : '0';
+        if (row) used = 2;
+      });
+    box.style.height = (used === 2 ? 92 : 46) + 'px';
+    bar.querySelector('.rb-dist').textContent = 'Distance: ' + Math.max(nR - cR, 0).toFixed(1) + 'R to stop \u00b7 ' +
+      Math.max(tR - nR, 0).toFixed(1) + 'R to target';
+    return true;
+  }
+
   // stop -> entry -> now on one line: how far the trade has gone, and how close it is to its stop
   function tradeBar(el, p) {
     var bar = el.querySelector('.tbar');
+    if (rBar(el, p)) { bar.hidden = true; return; }
     var stop = typeof p.close_stop === 'number' ? p.close_stop
       : typeof p.close_stop_pct === 'number' && p.entry ? p.entry * (1 - (p.side === 'short' ? -1 : 1) * p.close_stop_pct / 100)
       : p.stop, now = p.mark_price, entry = p.entry;
