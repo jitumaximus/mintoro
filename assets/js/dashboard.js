@@ -577,23 +577,30 @@
 
   // 6 Dec 2026, crypto: stop -> entry -> target in R (stop = -1R, entry = 0, target = its R). The left end always means
   // losing and the right end winning, for longs and shorts alike. Every level comes from the API (no strategy here).
+  // 8 Dec 2026, NSE: the same bar on the spot levels. A trend-day trade has no target: the right end is the 3R trail
+  // start (best_r + 1 once the trade has been past 3R), with a BE tick at be_at_r; a trade with a target keeps it.
   function rBar(el, p) {
     var bar = el.querySelector('.rbar');
-    var r = p.r, entry = p.entry, now = p.mark_price;
-    var ok = BOT !== 'nse' && [r, entry, now, p.orig_stop, p.target, p.stop].every(function (v) { return typeof v === 'number'; }) && r > 0;
+    var nse = BOT === 'nse';
+    var r = p.r, entry = nse && typeof p.spot_entry === 'number' ? p.spot_entry : p.entry, now = p.mark_price;
+    var hasT = typeof p.target === 'number';
+    var ok = [r, entry, now, p.orig_stop, p.stop].every(function (v) { return typeof v === 'number'; }) && r > 0 &&
+      (hasT || (nse && typeof p.trail_from_r === 'number'));
     if (!ok) { if (bar) bar.hidden = true; return false; }
     if (!bar) {
       bar = h('div', { class: 'rbar' },
-        h('div', { class: 'rb-cap', 'aria-hidden': 'true' }, h('span', { text: '\u2190 loss side' }), h('span', { class: 'rb-dir' }),
-          h('span', { text: 'profit side \u2192' })),
+        h('div', { class: 'rb-cap', 'aria-hidden': 'true' }, h('span', { text: '← loss side' }), h('span', { class: 'rb-dir' }),
+          h('span', { text: 'profit side →' })),
         h('div', { class: 'rb-nowrow' }, h('span', { class: 'rb-nowlab' })),
         h('div', { class: 'rb-track', 'aria-hidden': 'true' }, h('i', { class: 'rb-zone loss' }), h('i', { class: 'rb-zone win' }),
           h('i', { class: 'rb-fill' }), h('i', { class: 'rb-tick t-stop' }), h('i', { class: 'rb-tick t-entry' }),
-          h('i', { class: 'rb-tick t-target' }), h('i', { class: 'rb-tick t-trail' }), h('i', { class: 'rb-dot' })),
+          h('i', { class: 'rb-tick t-be' }), h('i', { class: 'rb-tick t-target' }), h('i', { class: 'rb-tick t-trail' }),
+          h('i', { class: 'rb-dot' })),
         h('div', { class: 'rb-marks' },
           h('div', { class: 'rb-m m-stop' }, h('b', { text: 'STOP' }), h('span'), h('span', { class: 'pc' })),
           h('div', { class: 'rb-m m-entry' }, h('b', { text: 'ENTRY' }), h('span')),
-          h('div', { class: 'rb-m m-trail' }, h('b', { text: 'TRAIL STOP' }), h('span')),
+          h('div', { class: 'rb-m m-be' }, h('b', { text: 'BE' })),
+          h('div', { class: 'rb-m m-trail' }, h('b', { text: 'TRAIL STOP' }), h('span'), h('span', { class: 'pc' })),
           h('div', { class: 'rb-m m-target' }, h('b', { text: 'TARGET' }), h('span'), h('span', { class: 'pc' }))),
         h('p', { class: 'rb-dist' }));
       var old = el.querySelector('.tbar');
@@ -602,47 +609,70 @@
     bar.hidden = false;
     var d = p.side === 'short' ? -1 : 1;
     function R(v) { return (v - entry) * d / r; }
-    var sR = -1, tR = R(p.target), nR = R(now), cR = R(p.stop);
-    var trail = !!p.trail_moved && cR > sR;
-    var lo = Math.min(sR, nR), hi = Math.max(tR, nR, 0.5);
+    var best = typeof p.best_r === 'number' ? p.best_r : 0;
+    var trailStart = nse && !hasT ? (p.trail_from_r || 3) : null;
+    var sR = -1, nR = R(now), cR = R(p.stop);
+    var tR = hasT ? R(p.target) : trailStart;                    // the green right-hand marker
+    var end = hasT ? tR : Math.max(trailStart, best > trailStart ? best + 1 : 0);
+    var be = nse && typeof p.be_at_r === 'number' && p.be_at_r > 0 && p.be_at_r < tR ? p.be_at_r : null;
+    var moved = nse ? !!p.trail_moved : !!p.trail_moved && cR > sR;
+    var atBE = moved && Math.abs(p.stop - entry) < (p.tick || 1e-9) / 2;
+    var lo = Math.min(sR, nR), hi = Math.max(end, nR, 0.5);
     function f(v) { return (v - lo) / (hi - lo) * 100; }
     function pos(node, v) { node.style.left = f(v).toFixed(2) + '%'; }
     function span(node, a, b) { node.style.left = f(Math.min(a, b)).toFixed(2) + '%'; node.style.width = (Math.abs(b - a) / (hi - lo) * 100).toFixed(2) + '%'; }
-    function sR1(v) { return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(1) + 'R'; }
-    function book(v) { return typeof v === 'number' ? (v < 0 ? '\u2212' : '+') + Math.abs(v).toFixed(1) + '% of book' : ''; }
+    function sR1(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + 'R'; }
+    function book(v) { return typeof v === 'number' ? (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) + '% of book' : ''; }
+    var dec = nse && p.tick ? Math.max(0, Math.min(4, Math.round(-Math.log10(p.tick) + 0.49))) : null;
+    function px(v) {                                             // NSE: prices to the contract's tick size
+      if (dec === null || typeof v !== 'number') return M.price(v);
+      return v.toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
     bar.querySelector('.rb-dir').textContent = d > 0 ? 'price rising = moving right (long)' : 'price falling = moving right (short)';
     span(bar.querySelector('.rb-zone.loss'), sR, 0);
-    span(bar.querySelector('.rb-zone.win'), 0, tR);
+    span(bar.querySelector('.rb-zone.win'), 0, hasT ? tR : hi);
     var up = nR >= 0, fill = bar.querySelector('.rb-fill');
     span(fill, 0, nR);
     fill.className = 'rb-fill ' + (up ? 'up' : 'down');
     pos(bar.querySelector('.t-stop'), sR);
-    bar.querySelector('.t-stop').classList.toggle('off', trail);
+    bar.querySelector('.t-stop').classList.toggle('off', moved);
     pos(bar.querySelector('.t-entry'), 0);
+    var tb = bar.querySelector('.t-be');
+    tb.hidden = be === null;
+    if (be !== null) pos(tb, be);
     pos(bar.querySelector('.t-target'), tR);
     var tt = bar.querySelector('.t-trail');
-    tt.hidden = !trail;
-    if (trail) pos(tt, cR);
+    tt.hidden = !moved;
+    if (moved) pos(tt, cR);
     var dot = bar.querySelector('.rb-dot');
     pos(dot, nR);
     dot.className = 'rb-dot ' + (up ? 'up' : 'down');
     var nl = bar.querySelector('.rb-nowlab');
-    nl.textContent = 'NOW ' + M.price(now) + ' (' + sR1(nR) + ')';
+    nl.textContent = 'NOW ' + px(now) + ' (' + sR1(nR) + ')';
     nl.className = 'rb-nowlab ' + (up ? 'accent' : 'red');
     var NW = nl.parentNode.clientWidth, nx = f(nR) / 100 * NW, nw = nl.offsetWidth;   // over the dot, kept inside
     nl.style.left = Math.max(0, Math.min(nx - nw / 2, NW - nw)).toFixed(1) + 'px';
     // marks under the track: label, price, % of book; a mark that would overlap its left neighbour drops a row
-    var ms = bar.querySelector('.m-stop'), me = bar.querySelector('.m-entry'), mt = bar.querySelector('.m-target'), mr = bar.querySelector('.m-trail');
-    ms.children[1].textContent = M.price(p.orig_stop);
-    ms.children[2].textContent = book(typeof p.orig_loss_pct === 'number' ? -p.orig_loss_pct : null);
-    ms.classList.toggle('off', trail);
-    me.children[1].textContent = M.price(entry);
-    mt.children[1].textContent = M.price(p.target);
-    mt.children[2].textContent = book(p.target_pct);
-    mr.hidden = !trail;
-    if (trail) mr.children[1].textContent = M.price(p.stop);
+    var ms = bar.querySelector('.m-stop'), me = bar.querySelector('.m-entry'), mt = bar.querySelector('.m-target'),
+      mr = bar.querySelector('.m-trail'), mb = bar.querySelector('.m-be');
+    var origLoss = typeof p.orig_loss_pct === 'number' ? p.orig_loss_pct : null;
+    var nowLoss = nse && typeof p.loss_at_stop_pct === 'number' ? p.loss_at_stop_pct : null;
+    ms.children[1].textContent = px(p.orig_stop);
+    ms.children[2].textContent = book(moved || nowLoss === null ? (origLoss === null ? null : -origLoss) : -nowLoss);
+    ms.classList.toggle('off', moved);
+    me.children[1].textContent = px(entry);
+    mb.hidden = be === null;
+    mt.children[0].textContent = hasT ? 'TARGET' : trailStart + 'R · TRAIL STARTS';
+    mt.children[1].textContent = px(hasT ? p.target : p.trail_start_price);
+    mt.children[2].textContent = book(hasT ? p.target_pct : p.trail_start_pct);
+    mr.hidden = !moved;
+    if (moved) {
+      mr.children[0].textContent = atBE ? 'BREAKEVEN' : 'TRAIL STOP';
+      mr.children[1].textContent = px(p.stop);
+      mr.children[2].textContent = nowLoss === null ? '' : book(-nowLoss);
+    }
     var box = bar.querySelector('.rb-marks'), W = box.clientWidth, rows = [-1e9, -1e9], used = 1;
-    [[ms, sR], [me, 0], [mr, cR], [mt, tR]].filter(function (m) { return !m[0].hidden; })
+    [[ms, sR], [me, 0], [mb, be], [mr, cR], [mt, tR]].filter(function (m) { return !m[0].hidden; })
       .sort(function (a, b) { return a[1] - b[1]; })
       .forEach(function (m) {
         var node = m[0], x = f(m[1]) / 100 * W, w = node.offsetWidth;
@@ -651,13 +681,16 @@
         node.style.transform = 'translateX(' + (-al * 100) + '%)';
         node.style.textAlign = al === 0 ? 'left' : al === 1 ? 'right' : 'center';
         var left = x - al * w, row = left >= rows[0] + 8 ? 0 : 1;
-        rows[row] = left + w;
+        rows[row] = Math.max(rows[row], left + w);
         node.style.top = row ? '46px' : '0';
         if (row) used = 2;
       });
     box.style.height = (used === 2 ? 92 : 46) + 'px';
-    bar.querySelector('.rb-dist').textContent = 'Distance: ' + Math.max(nR - cR, 0).toFixed(1) + 'R to stop \u00b7 ' +
-      Math.max(tR - nR, 0).toFixed(1) + 'R to target';
+    var toStop = Math.max(nR - cR, 0).toFixed(1) + 'R to stop';
+    bar.querySelector('.rb-dist').textContent = 'Distance: ' + toStop + ' · ' + (hasT
+      ? Math.max(tR - nR, 0).toFixed(1) + 'R to target'
+      : best >= trailStart ? 'trailing' : Math.max(trailStart - nR, 0).toFixed(1) + 'R to trail start') +
+      (nse ? ' · square-off 15:15' : '');
     return true;
   }
 

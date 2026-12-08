@@ -574,6 +574,7 @@ table.sr-only { display: block; }
 .rb-tick.t-stop { background: var(--red); } .rb-tick.t-stop.off { background: var(--dash); }
 .rb-tick.t-entry { background: var(--fg); }
 .rb-tick.t-target { background: var(--accent); }
+.rb-tick.t-be { top: -3px; height: 16px; width: 2px; background: color-mix(in srgb, var(--fg) 45%, transparent); }
 .rb-tick.t-trail { width: 0; top: -8px; height: 26px; border-radius: 0; border-left: 2px dashed var(--violet); }
 .rb-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
   border: 2px solid var(--surface); transition: left .7s ease; }
@@ -587,6 +588,7 @@ table.sr-only { display: block; }
 .rb-m.m-entry b { color: var(--fg); }
 .rb-m.m-target b, .rb-m.m-target .pc { color: var(--accent-text); }
 .rb-m.m-trail b { color: var(--violet-text); }
+.rb-m.m-be b { color: var(--muted); font-weight: 600; }
 .rb-m.off, .rb-m.off b, .rb-m.off .pc { color: var(--muted); opacity: .6; }
 .rb-dist { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 
