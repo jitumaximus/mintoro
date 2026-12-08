@@ -579,13 +579,15 @@
   // losing and the right end winning, for longs and shorts alike. Every level comes from the API (no strategy here).
   // 8 Dec 2026, NSE: the same bar on the spot levels. A trend-day trade has no target: the right end is the 3R trail
   // start (best_r + 1 once the trade has been past 3R), with a BE tick at be_at_r; a trade with a target keeps it.
+  // 8 Dec 2026, crypto NSE4 books: the same trail-start / BE / trail-stop rules whenever the API sends trail_from_r /
+  // be_at_r / loss_at_stop_pct (no square-off there: 24/7).
   function rBar(el, p) {
     var bar = el.querySelector('.rbar');
     var nse = BOT === 'nse';
     var r = p.r, entry = nse && typeof p.spot_entry === 'number' ? p.spot_entry : p.entry, now = p.mark_price;
     var hasT = typeof p.target === 'number';
     var ok = [r, entry, now, p.orig_stop, p.stop].every(function (v) { return typeof v === 'number'; }) && r > 0 &&
-      (hasT || (nse && typeof p.trail_from_r === 'number'));
+      (hasT || typeof p.trail_from_r === 'number');
     if (!ok) { if (bar) bar.hidden = true; return false; }
     if (!bar) {
       bar = h('div', { class: 'rbar' },
@@ -610,11 +612,11 @@
     var d = p.side === 'short' ? -1 : 1;
     function R(v) { return (v - entry) * d / r; }
     var best = typeof p.best_r === 'number' ? p.best_r : 0;
-    var trailStart = nse && !hasT ? (p.trail_from_r || 3) : null;
+    var trailStart = !hasT && typeof p.trail_from_r === 'number' ? p.trail_from_r : null;
     var sR = -1, nR = R(now), cR = R(p.stop);
     var tR = hasT ? R(p.target) : trailStart;                    // the green right-hand marker
     var end = hasT ? tR : Math.max(trailStart, best > trailStart ? best + 1 : 0);
-    var be = nse && typeof p.be_at_r === 'number' && p.be_at_r > 0 && p.be_at_r < tR ? p.be_at_r : null;
+    var be = typeof p.be_at_r === 'number' && p.be_at_r > 0 && p.be_at_r < tR ? p.be_at_r : null;
     var moved = nse ? !!p.trail_moved : !!p.trail_moved && cR > sR;
     var atBE = moved && Math.abs(p.stop - entry) < (p.tick || 1e-9) / 2;
     var lo = Math.min(sR, nR), hi = Math.max(end, nR, 0.5);
@@ -656,7 +658,7 @@
     var ms = bar.querySelector('.m-stop'), me = bar.querySelector('.m-entry'), mt = bar.querySelector('.m-target'),
       mr = bar.querySelector('.m-trail'), mb = bar.querySelector('.m-be');
     var origLoss = typeof p.orig_loss_pct === 'number' ? p.orig_loss_pct : null;
-    var nowLoss = nse && typeof p.loss_at_stop_pct === 'number' ? p.loss_at_stop_pct : null;
+    var nowLoss = typeof p.loss_at_stop_pct === 'number' ? p.loss_at_stop_pct : null;
     ms.children[1].textContent = px(p.orig_stop);
     ms.children[2].textContent = book(moved || nowLoss === null ? (origLoss === null ? null : -origLoss) : -nowLoss);
     ms.classList.toggle('off', moved);
