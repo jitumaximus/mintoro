@@ -537,7 +537,7 @@
         pnlEl.className = 'pnl ' + (p.unrealised_pnl >= 0 ? 'accent' : 'red');
       }
       tradeBar(el, p);
-      el.querySelector('[data-x="book"]').textContent = b.name + (p.strategy ? ' · ' + p.strategy : '') + ' · since ' + evTime(p.opened_at) + ' IST';
+      el.querySelector('[data-x="book"]').textContent = b.name + (p.strategy && p.strategy !== b.name ? ' · ' + p.strategy : '') + ' · since ' + evTime(p.opened_at) + ' IST';
       el.querySelector('[data-x="entry"]').textContent = M.price(p.entry);
       el.querySelector('[data-x="now"]').textContent = p.mark_price === null || p.mark_price === undefined ? '— (waiting for the live price)'
         : M.price(p.mark_price) + (typeof p.price_move_pct === 'number' ? ' (price ' + M.pct(p.price_move_pct, true) + ')' : '');
@@ -600,7 +600,7 @@
           h('i', { class: 'rb-dot' })),
         h('div', { class: 'rb-marks' },
           h('div', { class: 'rb-m m-stop' }, h('b', { text: 'STOP' }), h('span'), h('span', { class: 'pc' })),
-          h('div', { class: 'rb-m m-entry' }, h('b', { text: 'ENTRY' }), h('span')),
+          h('div', { class: 'rb-m m-entry' }, h('b', { text: 'ENTRY' }), h('span'), h('span', { class: 'pc' })),
           h('div', { class: 'rb-m m-be' }, h('b', { text: 'BE' })),
           h('div', { class: 'rb-m m-trail' }, h('b', { text: 'TRAIL STOP' }), h('span'), h('span', { class: 'pc' })),
           h('div', { class: 'rb-m m-target' }, h('b', { text: 'TARGET' }), h('span'), h('span', { class: 'pc' }))),
@@ -640,7 +640,7 @@
     bar.querySelector('.t-stop').classList.toggle('off', moved);
     pos(bar.querySelector('.t-entry'), 0);
     var tb = bar.querySelector('.t-be');
-    tb.hidden = be === null;
+    tb.hidden = be === null || moved;                            // once the stop has moved, breakeven has happened
     if (be !== null) pos(tb, be);
     pos(bar.querySelector('.t-target'), tR);
     var tt = bar.querySelector('.t-trail');
@@ -662,18 +662,23 @@
     ms.children[1].textContent = px(p.orig_stop);
     ms.children[2].textContent = book(moved || nowLoss === null ? (origLoss === null ? null : -origLoss) : -nowLoss);
     ms.classList.toggle('off', moved);
+    // stop at breakeven: one ENTRY = STOP mark (with the loss if it fills) instead of a BREAKEVEN mark on top of ENTRY
+    me.children[0].textContent = atBE ? 'ENTRY = STOP (BE)' : 'ENTRY';
     me.children[1].textContent = px(entry);
-    mb.hidden = be === null;
+    me.children[2].textContent = atBE && nowLoss !== null ? book(-nowLoss) : '';
+    mb.hidden = be === null || moved;
     mt.children[0].textContent = hasT ? 'TARGET' : trailStart + 'R · TRAIL STARTS';
     mt.children[1].textContent = px(hasT ? p.target : p.trail_start_price);
     mt.children[2].textContent = book(hasT ? p.target_pct : p.trail_start_pct);
-    mr.hidden = !moved;
-    if (moved) {
-      mr.children[0].textContent = atBE ? 'BREAKEVEN' : 'TRAIL STOP';
+    mr.hidden = !moved || atBE;
+    if (moved && !atBE) {
+      mr.children[0].textContent = 'TRAIL STOP';
       mr.children[1].textContent = px(p.stop);
       mr.children[2].textContent = nowLoss === null ? '' : book(-nowLoss);
     }
-    var box = bar.querySelector('.rb-marks'), W = box.clientWidth, rows = [-1e9, -1e9], used = 1;
+    // label rows: each mark goes on the first of up to 3 rows where it starts >= 8px right of that row's last mark
+    // (none free: the row whose last mark ends furthest left); the box grows 46px per row used
+    var box = bar.querySelector('.rb-marks'), W = box.clientWidth, rows = [-1e9, -1e9, -1e9], used = 1;
     [[ms, sR], [me, 0], [mb, be], [mr, cR], [mt, tR]].filter(function (m) { return !m[0].hidden; })
       .sort(function (a, b) { return a[1] - b[1]; })
       .forEach(function (m) {
@@ -682,12 +687,14 @@
         node.style.left = (x / (W || 1) * 100).toFixed(2) + '%';
         node.style.transform = 'translateX(' + (-al * 100) + '%)';
         node.style.textAlign = al === 0 ? 'left' : al === 1 ? 'right' : 'center';
-        var left = x - al * w, row = left >= rows[0] + 8 ? 0 : 1;
+        var left = x - al * w, row = -1;
+        for (var i = 0; i < rows.length && row < 0; i++) if (left >= rows[i] + 8) row = i;
+        if (row < 0) row = rows.indexOf(Math.min.apply(null, rows));
         rows[row] = Math.max(rows[row], left + w);
-        node.style.top = row ? '46px' : '0';
-        if (row) used = 2;
+        node.style.top = row * 46 + 'px';
+        used = Math.max(used, row + 1);
       });
-    box.style.height = (used === 2 ? 92 : 46) + 'px';
+    box.style.height = used * 46 + 'px';
     var toStop = Math.max(nR - cR, 0).toFixed(1) + 'R to stop';
     bar.querySelector('.rb-dist').textContent = 'Distance: ' + toStop + ' · ' + (hasT
       ? Math.max(tR - nR, 0).toFixed(1) + 'R to target'
