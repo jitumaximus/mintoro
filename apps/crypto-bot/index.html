@@ -8,14 +8,14 @@
 <meta name="theme-color" content="#F5F6F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#202226" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script src="/assets/js/theme-init.js?v=20261157"></script>
+<script src="/assets/js/theme-init.js?v=20261158"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=20261157">
-<script src="/assets/js/site.js?v=20261157" defer></script>
-<script src="/assets/js/orbx.js?v=20261157" defer></script>
-<script src="/assets/js/dashboard.js?v=20261157" defer></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=20261158">
+<script src="/assets/js/site.js?v=20261158" defer></script>
+<script src="/assets/js/orbx.js?v=20261158" defer></script>
+<script src="/assets/js/dashboard.js?v=20261158" defer></script>
 </head>
 <body class="dash" data-bot="crypto">
 <a class="skip" href="#main">Skip to content</a>
@@ -106,6 +106,21 @@
         </section>
       </div>
 
+      <section class="panel nb" data-f="nb" aria-label="WILD SHORT NEUTRAL" hidden>
+        <div class="label-row"><span>WILD SHORT NEUTRAL · market-neutral · paper</span><span data-f="nbstate">—</span></div>
+        <p class="nb-note">Its own $1,000 book, rebalanced once a day at 05:31 IST: short the 30 most volatile coins, long the
+          top 150 by volume, equal dollars each side. Not counted in the four books above.</p>
+        <div class="stat4">
+          <div><div class="k">Balance</div><div class="v" data-f="nbeq">—</div><div class="s" data-f="nbeqnote">&nbsp;</div></div>
+          <div><div class="k">Day P&amp;L</div><div class="v" data-f="nbday">—</div><div class="s" data-f="nbdaynote">since 05:31 IST</div></div>
+          <div><div class="k violet">Exposure</div><div class="v" data-f="nbgross">—</div><div class="s" data-f="nbgrossnote">&nbsp;</div></div>
+          <div><div class="k blue">Fees · funding</div><div class="v" data-f="nbfees">—</div><div class="s" data-f="nbfeesnote">&nbsp;</div></div>
+        </div>
+        <div class="label-row nb-th"><span data-f="nbshortshead">Shorts</span></div>
+        <table class="nb-table" data-f="nbshorts"><caption class="sr-only">Short positions, best first</caption>
+          <thead><tr><th scope="col">Coin</th><th scope="col" class="num">Notional</th><th scope="col" class="num">Unrealised P&amp;L</th></tr></thead>
+          <tbody></tbody></table>
+      </section>
       <section class="panel eq" aria-label="Equity">
         <div class="label-row"><span>Equity · running strategies</span><span data-f="since">—</span></div>
         <div class="eq-plot" data-f="eqplot" tabindex="0" aria-label="Equity curve of the running strategies. Touch or hover to read the balance; arrow keys step through it.">

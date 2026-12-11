@@ -1224,7 +1224,45 @@
     renderEquity(d);
     renderDaily(d);
     renderPast(d);
+    if (BOT === 'crypto') renderNeutral(d.neutral);
     state.first = false;
+  }
+  // 11 Dec 2026: WILD SHORT NEUTRAL, a market-neutral book rebalanced daily (API "neutral"); no R bar, not in the
+  // four books' totals, curve or orb
+  function renderNeutral(n) {
+    var box = q('nb');
+    if (!box) return;
+    box.hidden = !n;
+    if (!n) return;
+    var paused = n.state === 'paused';
+    q('nbstate').textContent = paused ? 'Paused (drawdown stop)' : n.last_rebalance
+      ? 'Rebalanced ' + M.dayMonth(n.last_rebalance) + ', ' + M.hhmm(n.last_rebalance) + ' IST' + (n.rebalance_skipped ? ' · skipped' : '')
+      : 'First rebalance pending';
+    q('nbeq').textContent = M.money(n.equity, 'USD');
+    var se = q('nbeqnote');
+    se.textContent = M.pct(n.pct_since_start, true) + ' since start (' + M.money(n.start_balance, 'USD') + ')';
+    se.className = 's ' + (n.pct_since_start > 0 ? 'accent' : n.pct_since_start < 0 ? 'red' : '');
+    var dv = q('nbday');
+    dv.textContent = M.money(n.day_pnl, 'USD', { signed: true });
+    dv.className = 'v ' + (n.day_pnl > 0 ? 'accent' : n.day_pnl < 0 ? 'red' : '');
+    q('nbdaynote').textContent = M.pct(n.day_pnl_pct, true) + ' since 05:31 IST';
+    q('nbgross').textContent = typeof n.gross_x === 'number' ? n.gross_x.toFixed(2) + '×' : '—';
+    q('nbgrossnote').textContent = 'gross ' + M.money(n.gross, 'USD') + ' · net ' + M.money(n.net, 'USD', { signed: true }) +
+      ' · ' + n.shorts + ' short / ' + n.longs + ' long';
+    q('nbfees').textContent = M.money(n.fees_total, 'USD');
+    q('nbfeesnote').textContent = 'fees total · funding ' + M.money(n.funding_total, 'USD', { signed: true }) +
+      ' (today ' + M.money(n.day_fees, 'USD') + ' / ' + M.money(n.day_funding, 'USD', { signed: true }) + ')';
+    var list = n.short_list || [];
+    q('nbshortshead').textContent = list.length ? 'The ' + list.length + ' shorts · best first' : 'No short positions';
+    var tb = q('nbshorts').querySelector('tbody');
+    tb.textContent = '';
+    list.forEach(function (r) {
+      var u = r.unrealised_pnl;
+      tb.appendChild(h('tr', null,
+        h('td', { class: 'c', text: String(r.symbol || '').replace(/USDT$/, '') }),
+        h('td', { class: 'num muted', text: M.money(r.notional, 'USD') }),
+        h('td', { class: 'num ' + (u > 0 ? 'accent' : u < 0 ? 'red' : ''), text: M.money(u, 'USD', { signed: true }) })));
+    });
   }
   function failed() {
     runLine(false, 'Reconnecting…');
