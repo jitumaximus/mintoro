@@ -164,18 +164,15 @@
     if (!card) return;
     function set(f, v) { var el = q(card, f); if (el) el.textContent = v; }
     function run() {
-      fetch('https://api.mintoro.app/v1/alerts', { credentials: 'omit', cache: 'no-store' })
+      fetch('https://api.mintoro.app/v1/alerts/summary', { credentials: 'omit', cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) {
-          var n = (d.nse || {}).alerts || [], c = (d.crypto || {}).alerts || [];
-          function cnt(l, s) { return l.filter(function (a) { return a.status === s; }).length; }
-          set('nse', String(cnt(n, 'fresh')));
-          set('crypto', String(cnt(c, 'fresh')));
-          set('total', n.length + ' · ' + c.length);
-          set('hits', String(cnt(n, 'target') + cnt(c, 'target')));
-          var last = n.concat(c).sort(function (a, b) { return (b.time || '').localeCompare(a.time || ''); })[0];
-          set('last', last ? 'Latest: ' + (last.side === 'short' ? 'SHORT ' : 'LONG ') + M.shortSym(last.symbol || '') + ' · ' +
-            last.strategy + ' · ' + M.hhmm(last.time) + ' IST' : 'No alerts in the last 48 hours.');
+          var n = d.nse || {}, c = d.crypto || {};
+          set('nse', String(n.fresh || 0));
+          set('crypto', String(c.fresh || 0));
+          set('total', (n.today || 0) + ' · ' + (c.today || 0));
+          set('hits', String((n.fresh || 0) + (c.fresh || 0)));
+          set('last', 'Each alert is followed as a would-be trade: open the page for its result in R.');
           q(card, 'dot').className = 'dot';
           set('status', 'live');
         }, function () { q(card, 'dot').className = 'dot off'; set('status', 'reconnecting…'); });

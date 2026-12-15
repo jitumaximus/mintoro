@@ -1284,4 +1284,22 @@
     M.poll(BOT, POLL_MS, render, failed);
     setInterval(cycleHot, 1500);
   });
+
+  // ---------- nav bell: fresh alerts of this bot (15 Dec 2026), /v1/alerts/summary every 30 s ----------
+  (function () {
+    var bell = document.querySelector('[data-bell]'), n = bell && bell.querySelector('[data-bell-n]');
+    if (!bell || !n) return;
+    function run() {
+      fetch('https://api.mintoro.app/v1/alerts/summary', { credentials: 'omit', cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          var k = (d[bell.getAttribute('data-bell')] || {}).fresh || 0;
+          n.textContent = k > 99 ? '99+' : String(k);
+          n.hidden = !k;
+          bell.setAttribute('aria-label', 'Trade alerts' + (k ? ', ' + k + ' fresh' : ''));
+        }, function () { /* keep the last count */ });
+    }
+    run();
+    setInterval(function () { if (!document.hidden) run(); }, 30000);
+  })();
 })();
