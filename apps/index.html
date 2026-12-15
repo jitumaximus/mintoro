@@ -8,13 +8,13 @@
 <meta name="theme-color" content="#F5F6F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#202226" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script src="/assets/js/theme-init.js?v=20261159"></script>
+<script src="/assets/js/theme-init.js?v=20261160"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=20261159">
-<script src="/assets/js/site.js?v=20261159" defer></script>
-<script src="/assets/js/apps.js?v=20261159" defer></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=20261160">
+<script src="/assets/js/site.js?v=20261160" defer></script>
+<script src="/assets/js/apps.js?v=20261160" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -30,7 +30,7 @@
   <p class="crumbs"><a href="/">home</a> / apps / <span class="here">trading-bots</span></p>
   <h1 class="page-title">Applications</h1>
   <div class="tabs" role="tablist" aria-label="App categories">
-    <button class="tab" role="tab" aria-selected="true" type="button">Trading bots · 2</button>
+    <button class="tab" role="tab" aria-selected="true" type="button">Trading · 3</button>
     <button class="tab" role="tab" aria-selected="false" type="button" disabled>More apps · soon</button>
   </div>
   <div class="app-strip" data-f="strip" aria-live="polite"><span>2 bots</span></div>
@@ -75,8 +75,23 @@
         <p class="app-last" data-f="last">—</p>
         <div class="app-foot"><a class="btn btn-accent" href="/apps/crypto-bot/">Open live dashboard</a><a class="past-link" data-f="pastlink" href="/apps/crypto-bot/#past" hidden></a></div>
       </article>
+      <article class="card app-card app-card-wide" data-app="alerts">
+        <div class="top">
+          <div class="id"><div class="face al-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg></div>
+            <div><h2>Trade Alerts</h2><p class="market">NSE futures + crypto signals · for manual trading</p></div></div>
+          <span class="live-tag"><span class="dot" data-f="dot"></span> <span data-f="status">connecting…</span></span>
+        </div>
+        <p class="app-when">Every signal of 1H BREAKOUT, 1H BREAKDOWN, 2H RSI LONG and 2H RSI SHORT, with entry, stop, target, size and whether it is still valid.</p>
+        <div class="kpi4">
+          <div><div class="k">NSE fresh <span class="kh">valid now</span></div><div class="v accent" data-f="nse">—</div></div>
+          <div><div class="k">Crypto fresh <span class="kh">valid now</span></div><div class="v accent" data-f="crypto">—</div></div>
+          <div><div class="k">Last 48 h <span class="kh">NSE · crypto</span></div><div class="v" data-f="total">—</div></div>
+          <div><div class="k">Hit target <span class="kh">last 48 h</span></div><div class="v" data-f="hits">—</div></div>
+        </div>
+        <p class="app-last" data-f="last">—</p>
+        <div class="app-foot"><a class="btn btn-accent" href="/apps/alerts/">Open alerts</a></div>
+      </article>
   </div>
-  <p class="note"><a href="/apps/alerts/">Trade alerts</a>: every signal of the NSE and crypto strategies for manual trading, with entry, stop, size and whether it is still valid.</p>
   <p class="note">Live from the bots' server, refreshed every few seconds. Both bots trade on paper. Balance and Today count realised P&amp;L of the running strategies only; Open P&amp;L is what the open trades are worth right now.</p>
 </main>
 <footer class="site-footer" id="about">

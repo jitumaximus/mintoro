@@ -774,3 +774,7 @@ table.sr-only { display: block; }
 .pill.al-target { background: rgba(101,68,214,.12); color: var(--violet-text); }
 .al-row.st-expired th, .al-row.st-expired td { opacity: .72; }
 @media (max-width: 720px) { .al-table { min-width: 0; } .al-table .al-size { max-width: none; } }
+.app-card-wide { grid-column: 1 / -1; }
+.app-grid:has(.app-card-wide) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+.al-icon { display: grid; place-items: center; color: var(--accent-text); background: var(--accent-soft); border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--line)); }
+@media (max-width: 520px) { .app-card .kpi4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
