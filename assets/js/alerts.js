@@ -1,56 +1,123 @@
-/* Trade alerts page: polls api.mintoro.app/v1/alerts every 10 s (read-only), NSE / crypto tabs. */
+/* Trade alerts page (design A, timeline feed): polls api.mintoro.app/v1/alerts every 30 s (read-only).
+   Filters (market, strategy, fresh only) are remembered in localStorage; days are grouped in IST. */
 (function () {
   'use strict';
   var M = window.Mintoro, h = M.h;
-  var URL = 'https://api.mintoro.app/v1/alerts', POLL_MS = 10000;
-  var tab = 'nse', data = null, busy = false;
-  try { var t0 = localStorage.getItem('mintoro-alert-tab'); if (t0 === 'crypto' || t0 === 'nse') tab = t0; } catch (e) { /* default tab */ }
+  var URL = 'https://api.mintoro.app/v1/alerts', POLL_MS = 30000, KEY = 'mintoro-alert-filters';
+  var F = { bot: 'nse', strategy: '', fresh: false };
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.assign(F, saved); } catch (e) { /* defaults */ }
+  if (location.hash === '#nse' || location.hash === '#crypto') F.bot = location.hash.slice(1);
+  var data = null, busy = false, openDay = {}, openCard = {};
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function q(f) { return document.querySelector('[data-a="' + f + '"]'); }
-  var STATUS = { fresh: 'fresh', expired: 'expired', stop: 'would have hit stop', target: 'would have hit target' };
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(F)); } catch (e) { /* not remembered */ } }
 
-  function px(v) { return typeof v === 'number' ? M.price(v) : '—'; }
-  function when(t) {
-    if (!t) return '—';
-    return t.slice(0, 10) === M.todayIST() ? M.hhmm(t) : M.dayMonth(t) + ' ' + M.hhmm(t);
+  // ---------- helpers ----------
+  function dayOf(t) { return (t || '').slice(0, 10); }
+  function dayName(d) {
+    var dt = new Date(d + 'T12:00:00Z'), today = M.todayIST();
+    var y = new Date(new Date(today + 'T12:00:00Z').getTime() - 864e5).toISOString().slice(0, 10);
+    var base = DAYS[dt.getUTCDay()] + ' ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()];
+    return d === today ? 'Today · ' + base : d === y ? 'Yesterday · ' + base : base;
   }
-  function row(a) {
-    var side = a.side === 'short' ? 'SHORT' : 'LONG';
-    var lim = typeof a.invalid_price === 'number' ? (a.side === 'short' ? 'or below ' : 'or above ') + M.price(a.invalid_price) : '';
-    return h('tr', { class: 'al-row st-' + a.status },
-      h('th', { scope: 'row' },
-        h('span', { class: 'pn' }, h('span', { class: 'al-side ' + (a.side || 'long'), text: side }), ' ', M.shortSym(a.symbol || '')),
-        h('span', { class: 'pd', text: (a.strategy || '') + ' · ' + when(a.time) + ' IST' })),
-      h('td', { 'data-label': 'Status' }, h('span', { class: 'pill al-' + a.status, text: STATUS[a.status] || a.status }),
-        a.status_at && a.status !== 'fresh' ? h('span', { class: 'pd', text: when(a.status_at) }) : null),
-      h('td', { class: 'num', 'data-label': 'Entry', text: px(a.entry) }),
-      h('td', { class: 'num', 'data-label': 'Stop' }, h('span', { class: 'pn', text: px(a.stop) }),
-        h('span', { class: 'pd', text: typeof a.stop_pct === 'number' ? a.stop_pct.toFixed(2) + '%' : '' })),
-      h('td', { class: 'num', 'data-label': 'Target', text: typeof a.target === 'number' ? px(a.target) : 'none (trail)' }),
-      h('td', { class: 'al-size', 'data-label': 'Size', text: a.size_note || '—' }),
-      h('td', { 'data-label': 'Valid until' }, h('span', { class: 'pn', text: when(a.valid_until) }), h('span', { class: 'pd', text: lim })));
+  function minsLeft(a) { return a.valid_until ? (Date.parse(a.valid_until) - Date.now()) / 60000 : -1; }
+  function sR(v) {
+    if (typeof v !== 'number') return '';
+    var x = Math.abs(v) < 0.05 ? 0 : v;                     // no "−0.0R"
+    return (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1) + 'R';
+  }
+  function money(v) { return typeof v === 'number' ? M.money(v, F.bot === 'nse' ? 'INR' : 'USD', { signed: true }) : '—'; }
+  /* outcome: {cls: fresh|won|lost|grey, chip, won: true/false/null} */
+  function outcome(a) {
+    var t = a.trade, left = minsLeft(a), live = !t || t.status === 'live';
+    if (live && left > 0) return { cls: 'fresh', chip: 'Fresh · ' + Math.max(1, Math.ceil(left)) + ' min left', won: null };
+    if (!t) return { cls: 'grey', chip: 'Expired', won: null };
+    if (t.status === 'live') return { cls: 'grey', chip: 'Live · ' + sR(t.mark_r), won: null };
+    var r = t.r, w = t.status === 'target' || (t.status !== 'stop' && r > 0);
+    var label = { target: 'Target hit', stop: 'Stop hit', trail: 'Trail exit', breakeven: 'Breakeven', time: t.exit_time && t.exit_time.slice(11, 16) === '15:15' ? '15:15 exit' : 'Time exit' }[t.status] || t.status;
+    return { cls: w ? 'won' : 'lost', chip: label + ' · ' + sR(r), won: w };
+  }
+  function sizeShort(a) {
+    if (F.bot === 'crypto') return typeof a.size === 'number' ? '$' + Math.round(a.size).toLocaleString('en-US') : '';
+    return a.size ? a.size + (a.size === 1 ? ' lot' : ' lots') : '1 lot > ₹2.5L';
+  }
+
+  // ---------- rendering ----------
+  function card(a) {
+    var o = outcome(a), t = a.trade, open = !!openCard[a.id];
+    var more = h('div', { class: 'al-more' },
+      h('dl', null,
+        h('dt', { text: 'Signal' }), h('dd', { text: a.detail || a.reason || '—' }),
+        h('dt', { text: 'Valid until' }), h('dd', { text: (a.valid_until ? M.hhmm(a.valid_until) + ' IST' : '—') +
+          (typeof a.invalid_price === 'number' ? ' or ' + (a.side === 'short' ? 'below ' : 'above ') + M.price(a.invalid_price) : '') }),
+        h('dt', { text: 'Size' }), h('dd', { text: a.size_note || '—' }),
+        h('dt', { text: 'Would-be trade' }), h('dd', { text: !t ? 'not followed' : t.status === 'live'
+          ? 'open · now ' + sR(t.mark_r) + ' (' + money(t.pnl) + ')'
+          : (t.exit_reason || t.status) + ' at ' + M.price(t.exit_price) + ' · ' + (t.exit_time ? M.hhmm(t.exit_time) + ' IST' : '') }),
+        t && t.status !== 'live' ? h('dt', { text: 'Result' }) : null,
+        t && t.status !== 'live' ? h('dd', { text: sR(t.r) + ' · ' + money(t.pnl) + ' after ' + money(-(t.charges || 0)).replace(/^[−+]/, '') + ' charges' }) : null,
+        t ? h('dt', { text: 'Best / worst' }) : null,
+        t ? h('dd', { text: sR(t.mfe_r) + ' / ' + sR(t.mae_r) + ' (max favourable / adverse)' }) : null));
+    more.hidden = !open;
+    var btn = h('button', { type: 'button', class: 'al-card', 'aria-expanded': open ? 'true' : 'false' },
+      h('div', { class: 'al-top' },
+        h('span', { class: 'al-sym', text: a.symbol || '—' }),
+        h('span', { class: 'al-side ' + (a.side || 'long'), text: a.side === 'short' ? 'SHORT' : 'LONG' }),
+        h('span', { class: 'al-chip c-' + o.cls, text: o.chip })),
+      h('div', { class: 'al-why', text: (a.strategy || '') + ' · ' + (a.reason || '') }),
+      h('div', { class: 'al-lv', text: 'Entry ' + M.price(a.entry) + ' · Stop ' + M.price(a.stop) +
+        (typeof a.stop_pct === 'number' ? ' (' + a.stop_pct.toFixed(2) + '%)' : '') + ' · ' +
+        (typeof a.target === 'number' ? 'Target ' + M.price(a.target) : 'no target') + ' · ' + sizeShort(a) }),
+      more);
+    btn.addEventListener('click', function (e) {
+      if (window.getSelection && String(window.getSelection())) return;      // selecting text, not toggling
+      openCard[a.id] = !openCard[a.id];
+      btn.setAttribute('aria-expanded', openCard[a.id] ? 'true' : 'false');
+      more.hidden = !openCard[a.id];
+    });
+    return h('li', { class: 'al-item o-' + o.cls },
+      h('div', { class: 'al-rail' }, h('span', { class: 'al-time', text: M.hhmm(a.time) }), h('i', { class: 'al-dot', 'aria-hidden': 'true' })),
+      btn);
   }
   function render() {
-    document.querySelectorAll('[data-tab]').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === tab ? 'true' : 'false'); });
-    document.getElementById('al-panel').setAttribute('aria-labelledby', 'al-tab-' + tab);
+    document.querySelectorAll('[data-bot]').forEach(function (b) { b.setAttribute('aria-checked', b.getAttribute('data-bot') === F.bot ? 'true' : 'false'); });
+    q('strategy').value = F.strategy;
+    q('fresh').setAttribute('aria-pressed', F.fresh ? 'true' : 'false');
     if (!data) return;
-    ['nse', 'crypto'].forEach(function (k) {
-      var n = ((data[k] || {}).alerts || []).filter(function (a) { return a.status === 'fresh'; }).length;
-      q('n-' + k).textContent = n ? n + ' fresh' : String(((data[k] || {}).alerts || []).length);
-    });
-    var d = data[tab] || {}, list = d.alerts || [];
-    var c = { fresh: 0, expired: 0, stop: 0, target: 0 };
-    list.forEach(function (a) { if (c[a.status] !== undefined) c[a.status]++; });
-    q('counts').textContent = list.length + ' alerts · ' + c.fresh + ' fresh · ' + c.target + ' target · ' + c.stop + ' stop · ' + c.expired + ' expired';
-    q('rule').textContent = (tab === 'nse' ? 'NSE stock futures: 1H BREAKOUT, 1H BREAKDOWN (normal setups from 09:30), 2H RSI LONG, 2H RSI SHORT. Size: lots for ₹2.5L at the book\'s sizing. '
-      : 'Binance USDT-M perpetuals: 1H BREAKOUT, 1H BREAKDOWN, 2H RSI SHORT, 2H RSI LONG. Size: the book\'s notional (balance × 5x). ') + 'Valid ' + (d.valid || '') + '.';
-    var body = q('rows'), keys = list.map(function (a) { return a.id + a.status; }).join('|');
-    if (body.getAttribute('data-keys') !== keys) {
-      body.textContent = '';
-      list.forEach(function (a) { body.appendChild(row(a)); });
-      body.setAttribute('data-keys', keys);
+    ['nse', 'crypto'].forEach(function (k) { var n = (data[k] || {}).fresh; q('n-' + k).textContent = n ? n : ''; });
+    var d = data[F.bot] || {}, all = d.alerts || [];
+    q('rule').textContent = (F.bot === 'nse' ? 'NSE stock futures · size: lots for ₹2.5L' : 'Binance USDT-M perpetuals · size: the book\'s notional (balance × 5x)') +
+      ' · valid ' + (d.valid || '') + ' · last ' + (data.days || 14) + ' days';
+    var list = all.filter(function (a) { return (!F.strategy || a.strategy === F.strategy) && (!F.fresh || outcome(a).cls === 'fresh'); });
+    var feed = q('feed'), scroll = window.scrollY, days = [], by = {};
+    list.forEach(function (a) { var k = dayOf(a.time); if (!by[k]) { by[k] = []; days.push(k); } by[k].push(a); });
+    feed.textContent = '';
+    if (!list.length) {
+      feed.appendChild(h('p', { class: 'al-empty', text: F.fresh ? 'No fresh alerts right now.' : 'No alerts for this filter in the last 14 days.' }));
+      return;
     }
-    q('empty').hidden = list.length > 0;
+    var today = M.todayIST(), yday = new Date(new Date(today + 'T12:00:00Z').getTime() - 864e5).toISOString().slice(0, 10);
+    days.forEach(function (k) {
+      var items = by[k], won = 0, lost = 0;
+      items.forEach(function (a) { var o = outcome(a); if (o.won === true) won++; else if (o.won === false) lost++; });
+      var open = openDay[k] !== undefined ? openDay[k] : (k === today || k === yday);
+      var ol = h('ol', { class: 'al-list' });
+      if (open) items.forEach(function (a) { ol.appendChild(card(a)); });
+      ol.hidden = !open;
+      var head = h('button', { type: 'button', class: 'al-dayhead', 'aria-expanded': open ? 'true' : 'false' },
+        h('span', { class: 'al-dname', text: dayName(k) }),
+        h('span', { class: 'al-dsum' }, items.length + (items.length === 1 ? ' alert' : ' alerts') + ' · ',
+          h('b', { class: 'w', text: won + ' ✓' }), ' · ', h('b', { class: 'l', text: lost + ' ✗' })));
+      head.addEventListener('click', function () {
+        openDay[k] = !(openDay[k] !== undefined ? openDay[k] : (k === today || k === yday));
+        render();
+      });
+      feed.appendChild(h('section', { class: 'al-day' }, head, ol));
+    });
+    window.scrollTo(0, scroll);
   }
+
+  // ---------- data ----------
   function run() {
     if (busy) return;
     busy = true;
@@ -69,20 +136,11 @@
       q('runtext').textContent = 'reconnecting…';
     });
   }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-tab]');
-    if (!b) return;
-    tab = b.getAttribute('data-tab');
-    try { localStorage.setItem('mintoro-alert-tab', tab); } catch (err) { /* not remembered */ }
-    render();
+  document.querySelectorAll('[data-bot]').forEach(function (b) {
+    b.addEventListener('click', function () { F.bot = b.getAttribute('data-bot'); save(); render(); });
   });
-  document.addEventListener('keydown', function (e) {        // arrow keys move between the two tabs
-    var b = e.target.closest && e.target.closest('[data-tab]');
-    if (!b || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    tab = tab === 'nse' ? 'crypto' : 'nse';
-    document.querySelector('[data-tab="' + tab + '"]').focus();
-    render();
-  });
+  q('strategy').addEventListener('change', function () { F.strategy = q('strategy').value; save(); render(); });
+  q('fresh').addEventListener('click', function () { F.fresh = !F.fresh; save(); render(); });
   render();
   run();
   setInterval(function () { if (!document.hidden) run(); }, POLL_MS);
