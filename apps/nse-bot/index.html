@@ -8,14 +8,14 @@
 <meta name="theme-color" content="#F5F6F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#202226" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script src="/assets/js/theme-init.js?v=20261162"></script>
+<script src="/assets/js/theme-init.js?v=20261163"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=20261162">
-<script src="/assets/js/site.js?v=20261162" defer></script>
-<script src="/assets/js/orbx.js?v=20261162" defer></script>
-<script src="/assets/js/dashboard.js?v=20261162" defer></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=20261163">
+<script src="/assets/js/site.js?v=20261163" defer></script>
+<script src="/assets/js/orbx.js?v=20261163" defer></script>
+<script src="/assets/js/dashboard.js?v=20261163" defer></script>
 </head>
 <body class="dash" data-bot="nse">
 <a class="skip" href="#main">Skip to content</a>
@@ -107,6 +107,19 @@
         </section>
       </div>
 
+      <section class="panel nb sd" data-f="sd" aria-label="NIFTY STRADDLE" hidden>
+        <div class="label-row"><span>NIFTY STRADDLE · options · paper</span><span data-f="sdstate">—</span></div>
+        <p class="nb-note">Its own ₹3L book: sells the at-the-money NIFTY call + put of the current weekly expiry on
+          expiry day and the day before (09:20, leg stops +50%), or after a quiet 0.5% move on other days (10:00–13:30,
+          leg stops +30%). Flat by 15:15. Not counted in the books above.</p>
+        <div class="stat4">
+          <div><div class="k">Balance</div><div class="v" data-f="sdbal">—</div><div class="s" data-f="sdbalnote">&nbsp;</div></div>
+          <div><div class="k">Today</div><div class="v" data-f="sdday">—</div><div class="s" data-f="sddaynote">&nbsp;</div></div>
+          <div><div class="k violet">Trades</div><div class="v" data-f="sdtrades">—</div><div class="s" data-f="sdtradesnote">&nbsp;</div></div>
+          <div><div class="k blue">Expiry</div><div class="v" data-f="sdexp">—</div><div class="s" data-f="sdexpnote">&nbsp;</div></div>
+        </div>
+        <div class="sd-legs" data-f="sdlegs"></div>
+      </section>
       <section class="panel eq" aria-label="Equity">
         <div class="label-row"><span>Equity · running strategies</span><span data-f="since">—</span></div>
         <div class="eq-plot" data-f="eqplot" tabindex="0" aria-label="Equity curve of the running strategies. Touch or hover to read the balance; arrow keys step through it.">

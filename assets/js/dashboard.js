@@ -1230,6 +1230,7 @@
     renderDaily(d);
     renderPast(d);
     if (BOT === 'crypto') renderNeutral(d.neutral);
+    if (BOT === 'nse') renderStraddle(d.straddle);
     state.first = false;
   }
   // 11 Dec 2026: WILD SHORT NEUTRAL, a market-neutral book rebalanced daily (API "neutral"); no R bar, not in the
@@ -1267,6 +1268,54 @@
         h('td', { class: 'c', text: String(r.symbol || '').replace(/USDT$/, '') }),
         h('td', { class: 'num muted', text: M.money(r.notional, 'USD') }),
         h('td', { class: 'num ' + (u > 0 ? 'accent' : u < 0 ? 'red' : ''), text: M.money(u, 'USD', { signed: true }) })));
+    });
+  }
+  // ---------- NIFTY STRADDLE (15 Dec 2026): its own book, today's state, one row per leg ----------
+  function renderStraddle(sd) {
+    var box = q('sd');
+    if (!box) return;
+    box.hidden = !sd;
+    if (!sd) return;
+    var t = sd.today || {}, st = t.status || 'waiting';
+    var label = { waiting: 'Waiting', 'in trade': 'In trade', done: 'Done', skipped: 'Skipped', paused: 'Paused' }[st] || st;
+    q('sdstate').textContent = label + (t.rule ? ' · rule ' + t.rule : '') + (t.reason && st !== 'in trade' ? ' · ' + t.reason : '');
+    q('sdbal').textContent = M.money(sd.balance, 'INR');
+    var bn = q('sdbalnote');
+    bn.textContent = M.pct(sd.pct_since_start, true) + ' since start (' + M.money(sd.start_balance, 'INR') + ')';
+    bn.className = 's ' + (sd.pct_since_start > 0 ? 'accent' : sd.pct_since_start < 0 ? 'red' : '');
+    var legs = sd.legs || [], open = legs.filter(function (l) { return l.open; });
+    var live = open.reduce(function (a, l) { return a + (typeof l.pnl === 'number' ? l.pnl : 0); }, 0);
+    var closed = legs.filter(function (l) { return !l.open; }).reduce(function (a, l) { return a + (l.pnl || 0); }, 0);
+    var day = legs.length ? live + closed : (t.net || 0);
+    var dv = q('sdday');
+    dv.textContent = legs.length || t.net ? M.money(day, 'INR', { signed: true }) : label;
+    dv.className = 'v ' + (day > 0 ? 'accent' : day < 0 ? 'red' : '');
+    q('sddaynote').textContent = st === 'waiting' && t.rule === 'B' && t.last_check && t.last_check.time
+      ? 'last check ' + t.last_check.time + ': move ' + t.last_check.move_pct + '%, 60-min range ' + t.last_check.range60_pct + '%'
+      : open.length ? open.length + ' leg(s) open · closes 15:15' : (t.reason || ' ');
+    q('sdtrades').textContent = String(sd.trades || 0);
+    q('sdtradesnote').textContent = sd.trades ? (sd.win_rate !== null ? sd.win_rate.toFixed(0) + '% won' : '') : 'no trade yet';
+    q('sdexp').textContent = t.expiry ? M.dayMonth(t.expiry + 'T00:00:00+05:30') : '—';
+    q('sdexpnote').textContent = typeof t.dte === 'number' ? t.dte + ' trading day(s) left → rule ' + (t.rule || '—') : ' ';
+    var lb = q('sdlegs');
+    lb.textContent = '';
+    legs.forEach(function (l) {
+      var e = l.entry, s = l.stop, p = typeof l.ltp === 'number' ? l.ltp : e;
+      var hi = Math.max(s, p, e) * 1.02, f = function (v) { return Math.max(0, Math.min(100, v / hi * 100)); };
+      var bar = h('div', { class: 'sd-bar', 'aria-hidden': 'true' },
+        h('i', { class: 'sd-fill ' + (p > e ? 'loss' : 'gain'), style: 'left:' + f(Math.min(e, p)).toFixed(2) + '%;width:' + Math.abs(f(p) - f(e)).toFixed(2) + '%' }),
+        h('i', { class: 'sd-entry', style: 'left:' + f(e).toFixed(2) + '%' }),
+        h('i', { class: 'sd-stop', style: 'left:' + f(s).toFixed(2) + '%' }),
+        h('i', { class: 'sd-now', style: 'left:' + f(p).toFixed(2) + '%' }));
+      lb.appendChild(h('div', { class: 'sd-leg' + (l.open ? '' : ' closed') },
+        h('div', { class: 'sd-head' },
+          h('b', { text: 'NIFTY ' + l.strike + ' ' + l.type }), h('span', { class: 'al-side short', text: 'SHORT' }),
+          h('span', { class: 'muted', text: (l.lots || 0) + ' lot · ' + (l.qty || 0) + ' qty' }),
+          h('span', { class: 'sd-pnl ' + (l.pnl > 0 ? 'accent' : l.pnl < 0 ? 'red' : ''), text: typeof l.pnl === 'number' ? M.money(l.pnl, 'INR', { signed: true }) : '—' })),
+        bar,
+        h('div', { class: 'sd-lv' }, 'Entry ' + M.price(e) + ' · Stop ' + M.price(s) + ' (+' + (l.stop_pct || 0) + '%) · ' +
+          (l.open ? 'LTP ' + M.price(p) : (l.exit_reason === 'stop' ? 'stopped' : 'closed ' + (l.exit_reason || '')) + ' @ ' + M.price(p) +
+            (l.exit_time ? ' · ' + M.hhmm(l.exit_time) : '')))));
     });
   }
   function failed() {
