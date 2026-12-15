@@ -1,10 +1,11 @@
 /* Trade alerts page (design A, timeline feed): polls api.mintoro.app/v1/alerts every 30 s (read-only).
-   Filters (market, strategy, fresh only) are remembered in localStorage; days are grouped in IST. */
+   Confidence (16 Dec 2026): the bot's score at alert time (live outcomes only) on each card + a minimum filter.
+   Filters (market, strategy, min confidence, fresh only) are remembered in localStorage; days are grouped in IST. */
 (function () {
   'use strict';
   var M = window.Mintoro, h = M.h;
   var URL = 'https://api.mintoro.app/v1/alerts', POLL_MS = 30000, KEY = 'mintoro-alert-filters';
-  var F = { bot: 'nse', strategy: '', fresh: false };
+  var F = { bot: 'nse', strategy: '', fresh: false, minconf: 0 };
   try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.assign(F, saved); } catch (e) { /* defaults */ }
   if (location.hash === '#nse' || location.hash === '#crypto') F.bot = location.hash.slice(1);
   var data = null, busy = false, openDay = {}, openCard = {};
@@ -42,6 +43,27 @@
     return a.size ? a.size + (a.size === 1 ? ' lot' : ' lots') : '1 lot > ₹2.5L';
   }
 
+  var LEVEL = { L1: 'strategy, side, time, stop, market, breadth', L2: 'strategy, side, time of day, stop', L3: 'strategy and side' };
+  function confLine(a) {
+    var c = a.confidence;
+    if (!c) return null;
+    if (c.level === 'warm' || typeof c.score !== 'number') return h('div', { class: 'al-conf warm' }, h('span', { text: 'Warming up (n=' + c.n + ')' }));
+    var band = c.score >= 70 ? 'hi' : c.score >= 50 ? 'mid' : 'lo';
+    return h('div', { class: 'al-conf' },
+      h('span', { class: 'al-score s-' + band, text: 'Confidence ' + c.score }),
+      h('span', { text: ' · exp ' + (c.exp_r > 0 ? '+' : c.exp_r < 0 ? '−' : '') + Math.abs(c.exp_r || 0).toFixed(2) + 'R · n=' + c.n + ' (' + c.level + ')' }),
+      c.thin ? h('span', { class: 'al-thin', text: 'thin data' }) : null);
+  }
+  function confDetail(a) {
+    var c = a.confidence;
+    if (!c) return 'not scored (alert from before the score existed)';
+    var ctx = (c.market ? 'market ' + c.market : 'market —') + ' · ' + (c.breadth === 1 ? '1 other alert' : c.breadth + ' other alerts') + ' in the scan';
+    if (c.level === 'warm') return 'Warming up: ' + c.n + ' similar live alerts resolved before this one (30 needed) · ' + ctx;
+    return c.n + ' similar live alerts resolved before this one, matched on ' + LEVEL[c.level] + ' (' + c.level + ') · ' + ctx +
+      (c.symbol_weight ? ' · this symbol\'s own record weighs ' + Math.round(c.symbol_weight * 100) + '%' : '') +
+      ' · score = percentile of exp R among earlier scored alerts';
+  }
+
   // ---------- rendering ----------
   function card(a) {
     var o = outcome(a), t = a.trade, open = !!openCard[a.id];
@@ -51,6 +73,7 @@
         h('dt', { text: 'Valid until' }), h('dd', { text: (a.valid_until ? M.hhmm(a.valid_until) + ' IST' : '—') +
           (typeof a.invalid_price === 'number' ? ' or ' + (a.side === 'short' ? 'below ' : 'above ') + M.price(a.invalid_price) : '') }),
         h('dt', { text: 'Size' }), h('dd', { text: a.size_note || '—' }),
+        h('dt', { text: 'Confidence' }), h('dd', { text: confDetail(a) }),
         h('dt', { text: 'Would-be trade' }), h('dd', { text: !t ? 'not followed' : t.status === 'live'
           ? 'open · now ' + sR(t.mark_r) + ' (' + money(t.pnl) + ')'
           : (t.exit_reason || t.status) + ' at ' + M.price(t.exit_price) + ' · ' + (t.exit_time ? M.hhmm(t.exit_time) + ' IST' : '') }),
@@ -65,6 +88,7 @@
         h('span', { class: 'al-side ' + (a.side || 'long'), text: a.side === 'short' ? 'SHORT' : 'LONG' }),
         h('span', { class: 'al-chip c-' + o.cls, text: o.chip })),
       h('div', { class: 'al-why', text: (a.strategy || '') + ' · ' + (a.reason || '') }),
+      confLine(a),
       h('div', { class: 'al-lv', text: 'Entry ' + M.price(a.entry) + ' · Stop ' + M.price(a.stop) +
         (typeof a.stop_pct === 'number' ? ' (' + a.stop_pct.toFixed(2) + '%)' : '') + ' · ' +
         (typeof a.target === 'number' ? 'Target ' + M.price(a.target) : 'no target') + ' · ' + sizeShort(a) }),
@@ -83,17 +107,22 @@
     document.querySelectorAll('[data-bot]').forEach(function (b) { b.setAttribute('aria-checked', b.getAttribute('data-bot') === F.bot ? 'true' : 'false'); });
     q('strategy').value = F.strategy;
     q('fresh').setAttribute('aria-pressed', F.fresh ? 'true' : 'false');
+    q('minconf').value = String(F.minconf || 0);
     if (!data) return;
     ['nse', 'crypto'].forEach(function (k) { var n = (data[k] || {}).fresh; q('n-' + k).textContent = n ? n : ''; });
     var d = data[F.bot] || {}, all = d.alerts || [];
     q('rule').textContent = (F.bot === 'nse' ? 'NSE stock futures · size: lots for ₹2.5L' : 'Binance USDT-M perpetuals · size: the book\'s notional (balance × 5x)') +
       ' · valid ' + (d.valid || '') + ' · last ' + (data.days || 14) + ' days';
-    var list = all.filter(function (a) { return (!F.strategy || a.strategy === F.strategy) && (!F.fresh || outcome(a).cls === 'fresh'); });
+    var list = all.filter(function (a) {
+      var c = a.confidence;
+      return (!F.strategy || a.strategy === F.strategy) && (!F.fresh || outcome(a).cls === 'fresh') &&
+        (!F.minconf || (c && typeof c.score === 'number' && c.score >= F.minconf));
+    });
     var feed = q('feed'), scroll = window.scrollY, days = [], by = {};
     list.forEach(function (a) { var k = dayOf(a.time); if (!by[k]) { by[k] = []; days.push(k); } by[k].push(a); });
     feed.textContent = '';
     if (!list.length) {
-      feed.appendChild(h('p', { class: 'al-empty', text: F.fresh ? 'No fresh alerts right now.' : 'No alerts for this filter in the last 14 days.' }));
+      feed.appendChild(h('p', { class: 'al-empty', text: F.fresh ? 'No fresh alerts right now.' : F.minconf ? 'No alerts with confidence ' + F.minconf + '+ for this filter (alerts still warming up have no score).' : 'No alerts for this filter in the last 14 days.' }));
       return;
     }
     var today = M.todayIST(), yday = new Date(new Date(today + 'T12:00:00Z').getTime() - 864e5).toISOString().slice(0, 10);
@@ -140,6 +169,7 @@
     b.addEventListener('click', function () { F.bot = b.getAttribute('data-bot'); save(); render(); });
   });
   q('strategy').addEventListener('change', function () { F.strategy = q('strategy').value; save(); render(); });
+  q('minconf').addEventListener('change', function () { F.minconf = +q('minconf').value || 0; save(); render(); });
   q('fresh').addEventListener('click', function () { F.fresh = !F.fresh; save(); render(); });
   render();
   run();
