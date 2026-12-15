@@ -816,3 +816,18 @@ table.sr-only { display: block; }
 .al-icon { display: grid; place-items: center; color: var(--accent-text); background: var(--accent-soft); border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--line)); }
 @media (max-width: 520px) { .app-card .kpi4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .bot-tabs { gap: 6px; } .bot-tab { padding: 0 10px; white-space: nowrap; font-size: 13px; } .al-bell svg { margin-right: 4px; } }
+/* ---------- NIFTY STRADDLE panel (15 Dec 2026): a short option's bar runs 0 -> stop; rising price = toward the stop ---------- */
+.sd-legs { display: grid; gap: 10px; margin-top: 14px; }
+.sd-leg { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.sd-leg.closed { opacity: .75; }
+.sd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.sd-head .muted { font-size: 12px; }
+.sd-pnl { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sd-bar { position: relative; height: 8px; margin: 12px 0 8px; border-radius: 4px; background: var(--surface2); }
+.sd-bar i { position: absolute; top: 0; height: 100%; }
+.sd-fill { border-radius: 4px; } .sd-fill.gain { background: var(--accent); } .sd-fill.loss { background: var(--red); }
+.sd-entry, .sd-stop, .sd-now { width: 2px; margin-left: -1px; }
+.sd-entry { background: var(--fg); top: -3px !important; height: 14px !important; }
+.sd-stop { background: var(--red); top: -3px !important; height: 14px !important; }
+.sd-now { width: 10px !important; height: 10px !important; top: -1px !important; margin-left: -5px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 2px var(--surface); }
+.sd-lv { font: 500 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
