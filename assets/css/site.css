@@ -755,3 +755,22 @@ table.sr-only { display: block; }
 .split-card .st-n { font-weight: 600; color: var(--fg); }
 .split-card .st-t { grid-column: 1; color: var(--muted); }
 .split-card .st-p { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- trade alerts page (15 Dec 2026) ---------- */
+.al-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding-block: 28px 18px; }
+.al-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.al-tabs button { height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 14px var(--sans); cursor: pointer; }
+.al-tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent-text); }
+.al-n { font-weight: 500; font-size: 12px; margin-left: 4px; }
+.al-rule { margin: 6px 0 0; font-size: 13px; color: var(--muted); max-width: 80ch; }
+.al-table { min-width: 860px; }
+.al-table .al-size { white-space: normal; max-width: 260px; font-size: 13px; }
+.al-side { font: 700 11px var(--mono); letter-spacing: .06em; padding: 1px 6px; border-radius: 5px; }
+.al-side.long { background: var(--accent-soft); color: var(--accent-text); }
+.al-side.short { background: rgba(180,48,31,.10); color: var(--red); }
+.pill.al-fresh { background: var(--accent-soft); color: var(--accent-text); }
+.pill.al-expired { background: var(--surface2); color: var(--muted); }
+.pill.al-stop { background: rgba(180,48,31,.12); color: var(--red); }
+.pill.al-target { background: rgba(101,68,214,.12); color: var(--violet-text); }
+.al-row.st-expired th, .al-row.st-expired td { opacity: .72; }
+@media (max-width: 720px) { .al-table { min-width: 0; } .al-table .al-size { max-width: none; } }

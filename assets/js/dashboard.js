@@ -37,6 +37,11 @@
   // colour follows the book, never its position (six validated slots, site.css --c0..--c5)
   var COLOR = { 'LONG BOOK': 0, 'SHORT BOOK': 4, '1H RSI LONG': 0, '1H RSI SHORT': 1, 'EMA20 LONG': 2, 'EMA20 SHORT': 3,
     '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5, 'FIB 61.8 LONG': 0, 'FIB 61.8 SHORT': 1 };
+  // 15 Dec 2026: the NSE 2H RSI books stopped paper trading (their signals continue as alerts)
+  function descOf(b) {
+    if (BOT === 'nse' && b.state === 'retired' && /^2H RSI/.test(b.name)) return DESC[b.name] + ' (paper trading retired 15 Dec; signals continue as alerts)';
+    return DESC[b.name] || '';
+  }
   function colorOf(name, i) { return COLOR[name] !== undefined ? COLOR[name] : i % 6; }
   function q(f) { return document.querySelector('[data-f="' + f + '"]'); }
   var cur = BOT === 'nse' ? 'INR' : 'USD';
@@ -129,7 +134,7 @@
           h('div', { class: 'row' },
             h('div', { class: 'who' }, h('div', { class: 'ic ic-' + colorOf(b.name, i), text: ICON[b.name] || b.name.slice(0, 2) }), h('div', { class: 'nm', text: b.name })),
             h('span', { class: 'st' })),
-          h('p', { class: 'desc', text: DESC[b.name] || '' }),
+          h('p', { class: 'desc', text: descOf(b) }),
           h('p', { class: 'line' }),
           h('div', { class: 'strat-spark' }),
           h('p', { class: 'bal' }));
@@ -272,7 +277,7 @@
       var last = lastTradeTime(b);
       var ran = (b.since ? M.dayMonth(b.since) : '—') + ' – ' + (last ? M.dayMonth(last) : b.trades ? '—' : 'no trades');
       rows.push(h('tr', null,
-        h('th', { scope: 'row' }, h('span', { class: 'pn', text: b.name }), h('span', { class: 'pd', text: DESC[b.name] || '' }),
+        h('th', { scope: 'row' }, h('span', { class: 'pn', text: b.name }), h('span', { class: 'pd', text: descOf(b) }),
           splitText(b.strategies) ? h('span', { class: 'pd', text: splitText(b.strategies) }) : null),
         h('td', { 'data-label': 'Status' }, h('span', { class: 'pill ' + (b.state || 'retired'), text: b.state === 'paused' ? 'Paused' : 'Retired' })),
         h('td', { class: 'num', 'data-label': 'Active', text: ran }),
@@ -537,7 +542,7 @@
         pnlEl.className = 'pnl ' + (p.unrealised_pnl >= 0 ? 'accent' : 'red');
       }
       tradeBar(el, p);
-      el.querySelector('[data-x="book"]').textContent = b.name + (p.strategy && p.strategy !== b.name ? ' · ' + p.strategy : '') + ' · since ' + evTime(p.opened_at) + ' IST';
+      el.querySelector('[data-x="book"]').textContent = b.name + (p.strategy && p.strategy !== b.name ? ' · ' + p.strategy : '') + (p.tag ? ' · ' + p.tag : '') + ' · since ' + evTime(p.opened_at) + ' IST';
       el.querySelector('[data-x="entry"]').textContent = M.price(p.entry);
       el.querySelector('[data-x="now"]').textContent = p.mark_price === null || p.mark_price === undefined ? '— (waiting for the live price)'
         : M.price(p.mark_price) + (typeof p.price_move_pct === 'number' ? ' (price ' + M.pct(p.price_move_pct, true) + ')' : '');
@@ -787,7 +792,7 @@
             h('span', { class: cls + (e.kind === 'ENTRY' || e.kind === 'EXIT' ? ' kb' : ''), text: KIND[e.kind] || e.kind }), ' ',
             h('span', { text: M.shortSym(e.symbol || '') }), ' ',
             h('span', { class: cls, text: evValue(e) })),
-          h('div', { class: 'why', text: [e.book, e.strategy && e.strategy !== e.book ? e.strategy : null,
+          h('div', { class: 'why', text: [e.book, e.strategy && e.strategy !== e.book ? e.strategy : null, e.tag || null,
             e.kind === 'EXIT' ? e.reason : null].filter(Boolean).join(' · ') })));
         if (fresh) state.seen[evKey(e)] = 1;
       });
