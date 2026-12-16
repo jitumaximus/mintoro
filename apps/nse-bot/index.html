@@ -8,14 +8,14 @@
 <meta name="theme-color" content="#F5F6F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#202226" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script src="/assets/js/theme-init.js?v=20261165"></script>
+<script src="/assets/js/theme-init.js?v=20261166"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=20261165">
-<script src="/assets/js/site.js?v=20261165" defer></script>
-<script src="/assets/js/orbx.js?v=20261165" defer></script>
-<script src="/assets/js/dashboard.js?v=20261165" defer></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=20261166">
+<script src="/assets/js/site.js?v=20261166" defer></script>
+<script src="/assets/js/orbx.js?v=20261166" defer></script>
+<script src="/assets/js/dashboard.js?v=20261166" defer></script>
 </head>
 <body class="dash" data-bot="nse">
 <a class="skip" href="#main">Skip to content</a>
@@ -62,16 +62,17 @@
   </section>
 
   <section class="panel orbx" data-f="orbx" aria-label="Live scan">
-    <div class="ox-top"><span class="ox-t">Live scan · the orb</span><span class="ox-s">strategies in → orb</span></div>
+    <div class="ox-top"><span class="ox-t">Live scan · the orb</span><span class="ox-s">strategies → orb ← strategies</span></div>
     <div class="ox-grid" data-o="grid">
       <canvas class="ox-wires" data-o="wires" aria-hidden="true"></canvas>
-      <div class="ox-side"><div class="ox-lbl">Channels <b>· strategies feeding the scan</b></div><div class="ox-chans" data-o="chans"></div></div>
+      <div class="ox-side ox-left"><div class="ox-chans" data-o="chans"></div></div>
       <div class="ox-cell" data-o="cell">
         <p class="ox-head" data-f="orbhead">—</p>
         <canvas class="ox-orb" data-o="orb" aria-hidden="true"></canvas>
         <p class="ox-cap" aria-live="polite"><span class="dot off" data-f="orbdot"></span><span data-f="orbtext">Connecting…</span></p>
         <p class="ox-sub"><b data-o="check">—</b><span data-f="orbsub"></span></p>
       </div>
+      <div class="ox-side ox-right"><div class="ox-chans" data-o="chansR"></div></div>
     </div>
   </section>
   <div class="dash-cols">
