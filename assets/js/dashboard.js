@@ -34,15 +34,18 @@
     'BIG GAP SHORT': 'Shorts the futures that open 8%+ below the median stock · up to 2 a day · flat by 15:15',
     'SNAP-BACK 3%': 'Fades 3% 15-minute moves vs the market, cash intraday · up to 2 at once · 60-min hold',
     'BULL FLAG MIDLINE': 'Hourly bull flags, bought back above the midline · up to 3 trades · held up to 2 days',
-    'BEAR FLAG MIDLINE': 'Hourly bear flags, shorted back below the midline · up to 3 trades · held up to 2 days'
+    'BEAR FLAG MIDLINE': 'Hourly bear flags, shorted back below the midline · up to 3 trades · held up to 2 days',
+    'FUNDING FLUSH': 'Shorts coins 5 min after a funding settlement at −0.10% or lower after a 4h drop · up to 4 · out within 60 min',
+    '4H BREADTH BREAKOUT': 'Trades 4h breakouts of the top 50 when at least 25% break out the same way · up to 5 · trailing stop'
   };
-  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'FIB 61.8 LONG': 'FL', 'FIB 61.8 SHORT': 'FS', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD', 'BIG GAP SHORT': 'GS', 'SNAP-BACK 3%': 'SB', 'BULL FLAG MIDLINE': 'BF', 'BEAR FLAG MIDLINE': 'RF' };
+  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'FIB 61.8 LONG': 'FL', 'FIB 61.8 SHORT': 'FS', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD', 'BIG GAP SHORT': 'GS', 'SNAP-BACK 3%': 'SB', 'BULL FLAG MIDLINE': 'BF', 'BEAR FLAG MIDLINE': 'RF', 'FUNDING FLUSH': 'FF', '4H BREADTH BREAKOUT': '4B' };
   var KIND = { ENTRY: 'ENTER', RSI1H_SIGNAL: 'SIGNAL', RSI1H_SKIP: 'SKIP', RSI1H_SCAN: 'SCAN', POC_ORDER: 'ORDER', POC_FILLED: 'FILL',
-    POC_MISSED: 'MISS', POC_ORDER_CANCELLED: 'CANCEL', RSI1H_STOP_WIDENED: 'STOP', BREAKEVEN: 'BE', POC_BUILT: 'POC', STARTED: 'START' };
+    POC_MISSED: 'MISS', POC_ORDER_CANCELLED: 'CANCEL', RSI1H_STOP_WIDENED: 'STOP', BREAKEVEN: 'BE', POC_BUILT: 'POC', STARTED: 'START', PARTIAL: 'HALF' };
 
   // colour follows the book, never its position (six validated slots, site.css --c0..--c5)
   var COLOR = { 'LONG BOOK': 0, 'SHORT BOOK': 4, '1H RSI LONG': 0, '1H RSI SHORT': 1, 'EMA20 LONG': 2, 'EMA20 SHORT': 3,
-    '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5, 'FIB 61.8 LONG': 0, 'FIB 61.8 SHORT': 1 };
+    '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5, 'FIB 61.8 LONG': 0, 'FIB 61.8 SHORT': 1,
+    'FUNDING FLUSH': 5, '4H BREADTH BREAKOUT': 2 };     // 16 Dec 2026: the two running crypto books, fixed
   // 15 Dec 2026: the NSE 2H RSI books stopped paper trading (their signals continue as alerts)
   function descOf(b) {
     if (BOT === 'nse' && b.state === 'retired' && /^2H RSI/.test(b.name)) return DESC[b.name] + ' (paper trading retired 15 Dec; signals continue as alerts)';
@@ -56,7 +59,7 @@
 
   function evKey(e) { return [e.time, e.kind, e.symbol, e.value, e.book, e.strategy].join('|'); }
   function kindClass(e) {
-    if (e.kind === 'EXIT') return e.value >= 0 ? 'k-exit-win' : 'k-exit-loss';
+    if (e.kind === 'EXIT' || e.kind === 'PARTIAL') return e.value >= 0 ? 'k-exit-win' : 'k-exit-loss';
     if (e.kind === 'ENTRY' || e.kind === 'POC_FILLED') return 'k-entry';
     if (e.kind === 'RSI1H_SIGNAL' || e.kind === 'BREAKEVEN' || e.kind === 'RSI1H_STOP_WIDENED') return 'k-arm';
     if (e.kind.indexOf('POC') === 0 || e.kind === 'RSI1H_SCAN') return 'k-order';
@@ -64,7 +67,7 @@
   }
   function evValue(e) {
     if (e.value === null || e.value === undefined) return e.side || '';
-    if (e.kind === 'EXIT') return M.money(e.value, cur, { signed: true });
+    if (e.kind === 'EXIT' || e.kind === 'PARTIAL') return M.money(e.value, cur, { signed: true });
     if (e.kind === 'RSI1H_SCAN') return e.value + ' coins';
     return M.price(e.value);
   }
@@ -121,6 +124,7 @@
     if (!w.length) return 'Nothing armed · scanning';
     if (w[0].distance_pct !== undefined) return 'Next: ' + M.shortSym(w[0].symbol) + ' · ' + M.watchNote(w[0]).replace('POC ', '');
     if (w[0].detail !== undefined && w[0].rsi_2h === undefined) return 'Watching ' + b.watch_count + ' ranges';
+    if (w[0].kind === 'funding') return 'Funding: ' + w.slice(0, 2).map(function (x) { return M.shortSym(x.symbol) + ' ' + M.watchNote(x).split(' · ')[0]; }).join(' · ');
     if (w[0].kind === 'pullback' || w[0].kind === 'retrace' || w[0].kind === 'fib' || w[0].kind === 'flag') return 'Armed: ' + w.slice(0, 3).map(function (x) { return M.shortSym(x.symbol) + ' ' + x.side; }).join(' · ');
     return 'Armed: ' + w.slice(0, 2).map(function (x) {
       var r = typeof x.rsi_1h === 'number' ? x.rsi_1h : x.rsi_2h;
@@ -449,10 +453,11 @@
       chanEls = [];
       books.forEach(function (b, i) {
         var el = h('div', { class: 'ox-chan', 'data-c': String(colorOf(b.name, i)) },
-          h('div', { class: 'r1' }, h('span', { class: 'nm', text: b.name }), h('span', { class: 'st' })),
+          h('div', { class: 'r1' }, h('span', { class: 'nm' }, h('i', { class: 'oi', 'aria-hidden': 'true', text: ICON[b.name] || b.name.slice(0, 2) }), b.name), h('span', { class: 'st' })),
           h('div', { class: 'sp' }),
           h('div', { class: 'r2' }, h('span', { class: 'bl' }), h('span', { class: 'ch' })),
-          h('div', { class: 'sb' }));
+          h('div', { class: 'sb' }),
+          h('div', { class: 'nt' }));
         el.style.setProperty('--bk', 'var(--c' + colorOf(b.name, i) + ')');
         (i % 2 ? boxR : box).appendChild(el); chanEls.push(el);
       });
@@ -468,6 +473,9 @@
       el.querySelector('.sb').textContent = b.trades + ' trades · ' + b.wins + 'W/' + b.losses + 'L' + (live ? ' · ' + ps.map(function (p) { return M.shortSym(p.symbol); }).join(' ') : '');
       var sp = el.querySelector('.sp'), cv = bookCurve(b), sk = cv.map(function (v) { return v.toFixed(2); }).join(',');
       if (sp.getAttribute('data-keys') !== sk) { sp.setAttribute('data-keys', sk); sp.innerHTML = oxSpark(cv); }
+      var nt = el.querySelector('.nt');                     // 16 Dec 2026: the book's own note (FLUSH / BREADTH)
+      nt.textContent = b.note || '';
+      nt.hidden = !b.note;
     });
 
   }
@@ -526,7 +534,8 @@
             h('dt', { text: 'Hard stop', 'data-x': 'hard-t' }), h('dd', { 'data-x': 'hard' }),
             h('dt', { text: 'Size' }), h('dd', { 'data-x': 'size' }),
             h('dt', { text: 'Liquidation', 'data-x': 'liq-t' }), h('dd', { 'data-x': 'liq' }),
-            h('dt', { text: 'If stopped', 'data-x': 'loss-t' }), h('dd', { 'data-x': 'loss' })),
+            h('dt', { text: 'If stopped', 'data-x': 'loss-t' }), h('dd', { 'data-x': 'loss' }),
+            h('dt', { text: 'Exit', 'data-x': 'exit-t' }), h('dd', { 'data-x': 'exit' })),
           h('p', { class: 'mg', title: 'Margin', 'data-x': 'margin' })));
       });
     }
@@ -583,6 +592,11 @@
       el.querySelector('[data-x="loss-t"]').hidden = el.querySelector('[data-x="loss"]').hidden = !loss;
       el.querySelector('[data-x="loss"]').textContent = !loss ? '' : p.loss_pct > 0
         ? '−' + p.loss_pct.toFixed(1) + '% of book' : '+' + (-p.loss_pct).toFixed(1) + '% of book locked in';
+      // 16 Dec 2026: FUNDING FLUSH exits by a set time; 4H BREADTH BREAKOUT closes half at +2.5R
+      var ex = p.exit_by ? 'by ' + M.hhmm(p.exit_by) + ' IST' : p.half_closed
+        ? 'half closed · ' + M.money(p.realised_pnl || 0, cur, { signed: true }) + ' banked' : '';
+      el.querySelector('[data-x="exit-t"]').hidden = el.querySelector('[data-x="exit"]').hidden = !ex;
+      el.querySelector('[data-x="exit"]').textContent = ex;
       var mg = el.querySelector('[data-x="margin"]');            // margin the position ties up, bottom right
       mg.hidden = typeof p.margin !== 'number';
       mg.textContent = typeof p.margin === 'number' ? M.money(p.margin, cur) : '';
@@ -803,11 +817,11 @@
           h('div', { class: 'meta' },
             h('span', { class: 'muted', text: e.time ? M.hhmm(e.time) : '--:--' }), ' ',
             e.book && COLOR[e.book] !== undefined ? h('i', { class: 'bk-dot sw-' + COLOR[e.book], title: e.book }) : null,
-            h('span', { class: cls + (e.kind === 'ENTRY' || e.kind === 'EXIT' ? ' kb' : ''), text: KIND[e.kind] || e.kind }), ' ',
+            h('span', { class: cls + (e.kind === 'ENTRY' || e.kind === 'EXIT' || e.kind === 'PARTIAL' ? ' kb' : ''), text: KIND[e.kind] || e.kind }), ' ',
             h('span', { text: M.shortSym(e.symbol || '') }), ' ',
             h('span', { class: cls, text: evValue(e) })),
           h('div', { class: 'why', text: [e.book, e.strategy && e.strategy !== e.book ? e.strategy : null, e.tag || null,
-            e.kind === 'EXIT' ? e.reason : null].filter(Boolean).join(' · ') })));
+            e.kind === 'EXIT' || e.kind === 'PARTIAL' ? e.reason : null].filter(Boolean).join(' · ') })));
         if (fresh) state.seen[evKey(e)] = 1;
       });
       box.textContent = '';
@@ -1244,78 +1258,41 @@
     renderDaily(d);
     renderPast(d);
     if (BOT === 'crypto') renderNeutral(d.neutral);
-    if (BOT === 'crypto') renderFlush(d.flush);
+    if (BOT === 'crypto') renderClosed(all);
     if (BOT === 'nse') renderStraddle(d.straddle);
     state.first = false;
   }
-  // 16 Dec 2026: FUNDING FLUSH, a short-only $1,000 book (API "flush"): balance curve, open shorts with a countdown
-  // to their exit, trades, stats. Not in the books' totals, curve or orb.
-  function ffCountdown() {
-    var els = document.querySelectorAll('[data-until]'), now = Date.now();
-    Array.prototype.forEach.call(els, function (el) {
-      var s = Math.max(0, Math.round((Date.parse(el.getAttribute('data-until')) - now) / 1000));
-      el.textContent = s ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : 'now';
-    });
-  }
-  var ffTimer = 0;
-  function renderFlush(f) {
-    var box = q('ff');
+  // 16 Dec 2026: the closed trades of FUNDING FLUSH and 4H BREADTH BREAKOUT, newest first (their books' equity points:
+  // one per finished trade, the half exit included in it)
+  var CT_BOOKS = { 'FUNDING FLUSH': 1, '4H BREADTH BREAKOUT': 1 };
+  function renderClosed(books) {
+    var box = q('ct');
     if (!box) return;
-    box.hidden = !f;
-    if (!f) return;
-    var open = f.open_positions || [];
-    q('ffstate').textContent = open.length ? open.length + ' of ' + (f.max_open || 4) + ' open' : 'Waiting for a flush';
-    q('ffbal').textContent = M.money(f.balance, 'USD');
-    var bn = q('ffbalnote');
-    bn.textContent = M.pct(f.pct_since_start, true) + ' since start (' + M.money(f.start_balance, 'USD') + ')' +
-      (open.length ? ' · open ' + M.money(f.unrealised_pnl, 'USD', { signed: true }) : '');
-    bn.className = 's ' + (f.pct_since_start > 0 ? 'accent' : f.pct_since_start < 0 ? 'red' : '');
-    q('fftrades').textContent = f.trades + (f.win_rate === null || f.win_rate === undefined ? '' : ' · ' + Math.round(f.win_rate) + '%');
-    q('fftradesnote').textContent = f.wins + ' won / ' + f.losses + ' lost';
-    var av = q('ffavg');
-    av.textContent = typeof f.avg_net_pct === 'number' ? M.pct(f.avg_net_pct, true) : '—';
-    av.className = 'v ' + (f.avg_net_pct > 0 ? 'accent' : f.avg_net_pct < 0 ? 'red' : '');
-    q('ffdd').textContent = typeof f.max_dd_pct === 'number' ? M.pct(f.max_dd_pct, false) : '—';
-    q('ffddnote').textContent = 'fees ' + M.money(f.fees_total, 'USD') + ' · funding paid ' + M.money(f.funding_total || 0, 'USD');
-    var vals = (f.equity || []).map(function (p) { return p.balance || 0; });
-    var cv = q('ffcurve'), key = vals.join(',');
-    if (cv.getAttribute('data-keys') !== key) {
-      cv.setAttribute('data-keys', key);
-      var c = vals.length > 1 ? M.curve(vals, 1000, 90, 4) : null;
-      cv.hidden = !c;
-      cv.innerHTML = c ? '<svg viewBox="0 0 1000 90" preserveAspectRatio="none"><polygon points="0,90 ' + c.line + ' 1000,90"/><polyline points="' + c.line + '"/></svg>' : '';
-    }
-    q('ffposhead').textContent = open.length ? 'Open shorts' : 'No open shorts';
-    var tb = q('ffpos').querySelector('tbody');
+    var rows = [];
+    books.forEach(function (b) {
+      if (!CT_BOOKS[b.name]) return;
+      (b.equity || []).forEach(function (p) { if (typeof p.pnl === 'number') rows.push({ b: b, p: p }); });
+    });
+    rows.sort(function (a, b) { return a.p.time < b.p.time ? 1 : a.p.time > b.p.time ? -1 : 0; });
+    box.hidden = !books.some(function (b) { return CT_BOOKS[b.name]; });
+    q('cthead').textContent = rows.length ? rows.length + ' closed' : 'No closed trade yet';
+    var tb = q('cttable').querySelector('tbody'), key = rows.map(function (r) { return r.b.name + r.p.time + r.p.pnl; }).join('|');
+    if (tb.getAttribute('data-keys') === key) return;
+    tb.setAttribute('data-keys', key);
     tb.textContent = '';
-    open.forEach(function (p) {
-      var u = p.unrealised_pnl;
+    rows.slice(0, 60).forEach(function (r) {
+      var p = r.p;
       tb.appendChild(h('tr', null,
-        h('td', { class: 'c', text: String(p.symbol || '').replace(/USDT$/, '') }),
-        h('td', { class: 'num muted' },
-          h('span', { class: 'ln', text: typeof p.funding_rate === 'number' ? (p.funding_rate * 100).toFixed(3) + '%' : '—' }),
-          h('span', { class: 'ln sm', text: '4h ' + (typeof p.ret_4h === 'number' ? M.pct(p.ret_4h * 100, true) : '—') })),
-        h('td', { class: 'num muted' },
-          h('span', { class: 'ln', text: M.price(p.entry) }),
-          h('span', { class: 'ln sm', text: '→ ' + M.price(p.last) })),
-        h('td', { class: 'num ' + (u > 0 ? 'accent' : u < 0 ? 'red' : ''), text: M.money(u, 'USD', { signed: true }) }),
-        h('td', { class: 'num', 'data-until': p.exit_by || '', title: 'exit by ' + (p.exit_by ? M.hhmm(p.exit_by) + ' IST' : '—') })));
+        h('td', { class: 'd' }, h('i', { class: 'bk-dot sw-' + colorOf(r.b.name, 0), 'aria-hidden': 'true' }), ' ' + r.b.name),
+        h('td', { class: 'c', text: M.shortSym(p.symbol || '') }),
+        h('td', { class: 'd', text: p.side || '' }),
+        h('td', { class: 'd', text: p.time ? M.dayMonth(p.time) + ', ' + M.hhmm(p.time) : '—' }),
+        h('td', { class: 'd', text: p.reason || '' }),
+        h('td', { class: 'num ' + (p.pnl > 0 ? 'accent' : p.pnl < 0 ? 'red' : '') },
+          h('span', { class: 'ln', text: M.money(p.pnl, 'USD', { signed: true }) }),
+          typeof p.pnl_pct === 'number' ? h('span', { class: 'ln sm', text: mpct(p.pnl_pct) }) : null),
+        h('td', { class: 'num muted', text: M.money(p.balance, 'USD') })));
     });
-    var list = f.trade_list || [];
-    q('fftradehead').textContent = list.length ? 'Trades · newest first' : 'No trades yet';
-    var tt = q('fftrades_t').querySelector('tbody');
-    tt.textContent = '';
-    list.slice(0, 30).forEach(function (t) {
-      tt.appendChild(h('tr', null,
-        h('td', { class: 'c', text: String(t.symbol || '').replace(/USDT$/, '') }),
-        h('td', { class: 'd', text: t.close_time ? M.dayMonth(t.close_time) + ', ' + M.hhmm(t.close_time) : '—' }),
-        h('td', { class: 'd', text: t.reason || '' }),
-        h('td', { class: 'num ' + (t.pnl > 0 ? 'accent' : t.pnl < 0 ? 'red' : ''), text: M.money(t.pnl, 'USD', { signed: true }) +
-          (typeof t.pnl_pct === 'number' ? ' (' + M.pct(t.pnl_pct, true) + ')' : '') }),
-        h('td', { class: 'num muted', text: M.money(t.balance, 'USD') })));
-    });
-    ffCountdown();
-    if (!ffTimer) ffTimer = setInterval(ffCountdown, 1000);
   }
 
   // 11 Dec 2026: WILD SHORT NEUTRAL, a market-neutral book rebalanced daily (API "neutral"); no R bar, not in the

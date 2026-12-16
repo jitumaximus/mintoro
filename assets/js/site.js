@@ -189,6 +189,10 @@
   }
   function watchNote(w) {
     if (w.distance_pct !== undefined) return w.distance_pct === null ? 'POC ' + price(w.level) : 'POC ' + w.distance_pct.toFixed(2) + '% away';
+    if (w.kind === 'funding') {      // 16 Dec 2026, FUNDING FLUSH: the coin's funding now and its next settlement
+      return 'funding ' + (typeof w.funding_rate === 'number' ? (w.funding_rate * 100).toFixed(3) + '%' : '—') +
+        (w.next_funding ? ' · next ' + hhmm(w.next_funding) : '');
+    }
     if (w.kind === 'pullback') return 'pullback · ' + w.side;
     if (w.kind === 'retrace') return 'retrace · ' + w.side;
     if (w.kind === 'range') return '1H range · ' + (w.side === 'long' ? 'breakout' : 'breakdown');

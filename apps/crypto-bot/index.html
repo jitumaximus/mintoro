@@ -8,14 +8,14 @@
 <meta name="theme-color" content="#F5F6F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#202226" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script src="/assets/js/theme-init.js?v=20261169"></script>
+<script src="/assets/js/theme-init.js?v=20261170"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="/assets/css/site.css?v=20261169">
-<script src="/assets/js/site.js?v=20261169" defer></script>
-<script src="/assets/js/orbx.js?v=20261169" defer></script>
-<script src="/assets/js/dashboard.js?v=20261169" defer></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=20261170">
+<script src="/assets/js/site.js?v=20261170" defer></script>
+<script src="/assets/js/orbx.js?v=20261170" defer></script>
+<script src="/assets/js/dashboard.js?v=20261170" defer></script>
 </head>
 <body class="dash" data-bot="crypto">
 <a class="skip" href="#main">Skip to content</a>
@@ -123,25 +123,10 @@
           <thead><tr><th scope="col">Coin</th><th scope="col" class="num">Notional</th><th scope="col" class="num">Unrealised P&amp;L</th></tr></thead>
           <tbody></tbody></table>
       </section>
-      <section class="panel nb ff" data-f="ff" aria-label="FUNDING FLUSH" hidden>
-        <div class="label-row"><span>FUNDING FLUSH · short only · paper</span><span data-f="ffstate">—</span></div>
-        <p class="nb-note">Its own $1,000 book: 5 minutes after a funding settlement at -0.10% or lower, on a coin down
-          more than 5% in 4 hours, short it (25% margin × 5×, up to 4 at once). Flat within 60 minutes and always before
-          the next settlement, so it never pays funding. Stop +15%. Not counted in the books above.</p>
-        <div class="stat4">
-          <div><div class="k">Balance</div><div class="v" data-f="ffbal">—</div><div class="s" data-f="ffbalnote">&nbsp;</div></div>
-          <div><div class="k">Trades · win %</div><div class="v" data-f="fftrades">—</div><div class="s" data-f="fftradesnote">&nbsp;</div></div>
-          <div><div class="k violet">Avg net / trade</div><div class="v" data-f="ffavg">—</div><div class="s">of the margin used</div></div>
-          <div><div class="k blue">Max drawdown</div><div class="v" data-f="ffdd">—</div><div class="s" data-f="ffddnote">&nbsp;</div></div>
-        </div>
-        <div class="ff-curve" data-f="ffcurve" aria-hidden="true" hidden></div>
-        <div class="label-row nb-th"><span data-f="ffposhead">Open shorts</span></div>
-        <div class="table-scroll ff-scroll"><table class="nb-table" data-f="ffpos"><caption class="sr-only">Open FUNDING FLUSH shorts</caption>
-          <thead><tr><th scope="col">Coin</th><th scope="col" class="num">Funding</th><th scope="col" class="num">Entry → now</th><th scope="col" class="num">Unrealised</th><th scope="col" class="num">Exit in</th></tr></thead>
-          <tbody></tbody></table></div>
-        <div class="label-row nb-th"><span data-f="fftradehead">Trades</span></div>
-        <div class="table-scroll ff-scroll"><table class="nb-table" data-f="fftrades_t"><caption class="sr-only">FUNDING FLUSH trades, newest first</caption>
-          <thead><tr><th scope="col">Coin</th><th scope="col">Closed</th><th scope="col">Exit</th><th scope="col" class="num">P&amp;L</th><th scope="col" class="num">Balance</th></tr></thead>
+      <section class="panel nb ct" data-f="ct" aria-label="Closed trades" hidden>
+        <div class="label-row"><span>Closed trades · FUNDING FLUSH and 4H BREADTH BREAKOUT</span><span data-f="cthead">—</span></div>
+        <div class="table-scroll ct-scroll"><table class="nb-table" data-f="cttable"><caption class="sr-only">Closed trades of FUNDING FLUSH and 4H BREADTH BREAKOUT, newest first</caption>
+          <thead><tr><th scope="col">Strategy</th><th scope="col">Coin</th><th scope="col">Side</th><th scope="col">Closed</th><th scope="col">Reason</th><th scope="col" class="num">P&amp;L</th><th scope="col" class="num">Balance</th></tr></thead>
           <tbody></tbody></table></div>
       </section>
       <section class="panel eq" aria-label="Equity">

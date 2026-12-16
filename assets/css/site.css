@@ -364,6 +364,17 @@ section.panel.log > .log-jump { align-self: flex-start; }
 .nb-table .num { text-align: right; padding-left: 12px; white-space: nowrap; }
 .nb-table td.c { font-weight: 600; overflow-wrap: anywhere; }
 /* 16 Dec 2026: FUNDING FLUSH card */
+.ct .ct-scroll { margin-top: 6px; }
+.ct .nb-table { min-width: 560px; }
+.ct .nb-table .ln { display: block; }
+.ct .nb-table .ln.sm { font-size: 12px; }
+.ct .bk-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 2px; vertical-align: 1px; }
+.ox-chan .oi { display: inline-block; font-style: normal; font-size: 8.5px; font-weight: 700; letter-spacing: .02em; line-height: 1;
+  padding: 2px 3px; margin-right: 5px; border-radius: 3px; color: #fff; background: var(--bk); vertical-align: 1px; }
+.ox-right .ox-chan .oi { margin-right: 0; margin-left: 5px; }
+.ox-right .ox-chan .nm { display: inline-flex; flex-direction: row-reverse; align-items: baseline; }
+.ox-chan .nt { color: var(--o-dim); font-size: 9.5px; margin-top: 2px; overflow-wrap: anywhere; font-style: italic; }
+.ox-right .ox-chan .nt { text-align: right; }
 .ff-curve { height: 90px; margin-top: 16px; }
 .ff-curve[hidden] { display: none; }
 .ff .ff-scroll { margin-top: 0; }
