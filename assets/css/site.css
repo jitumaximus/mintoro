@@ -363,6 +363,13 @@ section.panel.log > .log-jump { align-self: flex-start; }
 .nb-table td { padding: 8px 0; border-top: 1px solid var(--line); }
 .nb-table .num { text-align: right; padding-left: 12px; white-space: nowrap; }
 .nb-table td.c { font-weight: 600; overflow-wrap: anywhere; }
+/* 16 Dec 2026: FUNDING FLUSH card */
+.ff-curve { height: 90px; margin-top: 16px; }
+.ff-curve svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ff-curve polyline { fill: none; stroke: var(--accent, currentColor); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.ff-curve polygon { fill: var(--accent, currentColor); opacity: .12; }
+.ff-curve .base { stroke: var(--line); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.nb-table td.d { color: var(--muted); font-size: 12.5px; }
 .past [data-f="pastsum"] { font-weight: 500; color: var(--fg); }
 .past [data-f="pastsum"] b { white-space: nowrap; }
 .table-scroll { overflow-x: auto; margin-top: 14px; -webkit-overflow-scrolling: touch; }

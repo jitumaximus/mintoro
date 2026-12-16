@@ -1244,9 +1244,76 @@
     renderDaily(d);
     renderPast(d);
     if (BOT === 'crypto') renderNeutral(d.neutral);
+    if (BOT === 'crypto') renderFlush(d.flush);
     if (BOT === 'nse') renderStraddle(d.straddle);
     state.first = false;
   }
+  // 16 Dec 2026: FUNDING FLUSH, a short-only $1,000 book (API "flush"): balance curve, open shorts with a countdown
+  // to their exit, trades, stats. Not in the books' totals, curve or orb.
+  function ffCountdown() {
+    var els = document.querySelectorAll('[data-until]'), now = Date.now();
+    Array.prototype.forEach.call(els, function (el) {
+      var s = Math.max(0, Math.round((Date.parse(el.getAttribute('data-until')) - now) / 1000));
+      el.textContent = s ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : 'now';
+    });
+  }
+  var ffTimer = 0;
+  function renderFlush(f) {
+    var box = q('ff');
+    if (!box) return;
+    box.hidden = !f;
+    if (!f) return;
+    var open = f.open_positions || [];
+    q('ffstate').textContent = open.length ? open.length + ' of ' + (f.max_open || 4) + ' open' : 'Waiting for a flush';
+    q('ffbal').textContent = M.money(f.balance, 'USD');
+    var bn = q('ffbalnote');
+    bn.textContent = M.pct(f.pct_since_start, true) + ' since start (' + M.money(f.start_balance, 'USD') + ')' +
+      (open.length ? ' · open ' + M.money(f.unrealised_pnl, 'USD', { signed: true }) : '');
+    bn.className = 's ' + (f.pct_since_start > 0 ? 'accent' : f.pct_since_start < 0 ? 'red' : '');
+    q('fftrades').textContent = f.trades + (f.win_rate === null || f.win_rate === undefined ? '' : ' · ' + Math.round(f.win_rate) + '%');
+    q('fftradesnote').textContent = f.wins + ' won / ' + f.losses + ' lost';
+    var av = q('ffavg');
+    av.textContent = typeof f.avg_net_pct === 'number' ? M.pct(f.avg_net_pct, true) : '—';
+    av.className = 'v ' + (f.avg_net_pct > 0 ? 'accent' : f.avg_net_pct < 0 ? 'red' : '');
+    q('ffdd').textContent = typeof f.max_dd_pct === 'number' ? M.pct(f.max_dd_pct, false) : '—';
+    q('ffddnote').textContent = 'fees ' + M.money(f.fees_total, 'USD') + ' · funding paid ' + M.money(f.funding_total || 0, 'USD');
+    var vals = (f.equity || []).map(function (p) { return p.balance || 0; });
+    var cv = q('ffcurve'), key = vals.join(',');
+    if (cv.getAttribute('data-keys') !== key) {
+      cv.setAttribute('data-keys', key);
+      var c = vals.length > 1 ? M.curve(vals, 1000, 90, 4) : null;
+      cv.innerHTML = c ? '<svg viewBox="0 0 1000 90" preserveAspectRatio="none"><polygon points="0,90 ' + c.line + ' 1000,90"/><polyline points="' + c.line + '"/></svg>' : '';
+    }
+    q('ffposhead').textContent = open.length ? 'Open shorts' : 'No open shorts';
+    var tb = q('ffpos').querySelector('tbody');
+    tb.textContent = '';
+    open.forEach(function (p) {
+      var u = p.unrealised_pnl;
+      tb.appendChild(h('tr', null,
+        h('td', { class: 'c', text: String(p.symbol || '').replace(/USDT$/, '') }),
+        h('td', { class: 'num muted', text: (typeof p.funding_rate === 'number' ? (p.funding_rate * 100).toFixed(3) + '%' : '—') +
+          ' · ' + (typeof p.ret_4h === 'number' ? M.pct(p.ret_4h * 100, true) : '—') }),
+        h('td', { class: 'num muted', text: M.price(p.entry) + ' → ' + M.price(p.last) }),
+        h('td', { class: 'num ' + (u > 0 ? 'accent' : u < 0 ? 'red' : ''), text: M.money(u, 'USD', { signed: true }) }),
+        h('td', { class: 'num', 'data-until': p.exit_by || '', title: 'exit by ' + (p.exit_by ? M.hhmm(p.exit_by) + ' IST' : '—') })));
+    });
+    var list = f.trade_list || [];
+    q('fftradehead').textContent = list.length ? 'Trades · newest first' : 'No trades yet';
+    var tt = q('fftrades_t').querySelector('tbody');
+    tt.textContent = '';
+    list.slice(0, 30).forEach(function (t) {
+      tt.appendChild(h('tr', null,
+        h('td', { class: 'c', text: String(t.symbol || '').replace(/USDT$/, '') }),
+        h('td', { class: 'd', text: t.close_time ? M.dayMonth(t.close_time) + ', ' + M.hhmm(t.close_time) : '—' }),
+        h('td', { class: 'd', text: t.reason || '' }),
+        h('td', { class: 'num ' + (t.pnl > 0 ? 'accent' : t.pnl < 0 ? 'red' : ''), text: M.money(t.pnl, 'USD', { signed: true }) +
+          (typeof t.pnl_pct === 'number' ? ' (' + M.pct(t.pnl_pct, true) + ')' : '') }),
+        h('td', { class: 'num muted', text: M.money(t.balance, 'USD') })));
+    });
+    ffCountdown();
+    if (!ffTimer) ffTimer = setInterval(ffCountdown, 1000);
+  }
+
   // 11 Dec 2026: WILD SHORT NEUTRAL, a market-neutral book rebalanced daily (API "neutral"); no R bar, not in the
   // four books' totals, curve or orb
   function renderNeutral(n) {
