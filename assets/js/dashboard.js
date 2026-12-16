@@ -1282,6 +1282,7 @@
     if (cv.getAttribute('data-keys') !== key) {
       cv.setAttribute('data-keys', key);
       var c = vals.length > 1 ? M.curve(vals, 1000, 90, 4) : null;
+      cv.hidden = !c;
       cv.innerHTML = c ? '<svg viewBox="0 0 1000 90" preserveAspectRatio="none"><polygon points="0,90 ' + c.line + ' 1000,90"/><polyline points="' + c.line + '"/></svg>' : '';
     }
     q('ffposhead').textContent = open.length ? 'Open shorts' : 'No open shorts';
@@ -1291,9 +1292,12 @@
       var u = p.unrealised_pnl;
       tb.appendChild(h('tr', null,
         h('td', { class: 'c', text: String(p.symbol || '').replace(/USDT$/, '') }),
-        h('td', { class: 'num muted', text: (typeof p.funding_rate === 'number' ? (p.funding_rate * 100).toFixed(3) + '%' : '—') +
-          ' · ' + (typeof p.ret_4h === 'number' ? M.pct(p.ret_4h * 100, true) : '—') }),
-        h('td', { class: 'num muted', text: M.price(p.entry) + ' → ' + M.price(p.last) }),
+        h('td', { class: 'num muted' },
+          h('span', { class: 'ln', text: typeof p.funding_rate === 'number' ? (p.funding_rate * 100).toFixed(3) + '%' : '—' }),
+          h('span', { class: 'ln sm', text: '4h ' + (typeof p.ret_4h === 'number' ? M.pct(p.ret_4h * 100, true) : '—') })),
+        h('td', { class: 'num muted' },
+          h('span', { class: 'ln', text: M.price(p.entry) }),
+          h('span', { class: 'ln sm', text: '→ ' + M.price(p.last) })),
         h('td', { class: 'num ' + (u > 0 ? 'accent' : u < 0 ? 'red' : ''), text: M.money(u, 'USD', { signed: true }) }),
         h('td', { class: 'num', 'data-until': p.exit_by || '', title: 'exit by ' + (p.exit_by ? M.hhmm(p.exit_by) + ' IST' : '—') })));
     });

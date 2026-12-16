@@ -365,6 +365,11 @@ section.panel.log > .log-jump { align-self: flex-start; }
 .nb-table td.c { font-weight: 600; overflow-wrap: anywhere; }
 /* 16 Dec 2026: FUNDING FLUSH card */
 .ff-curve { height: 90px; margin-top: 16px; }
+.ff-curve[hidden] { display: none; }
+.ff .ff-scroll { margin-top: 0; }
+.ff .nb-table .ln { display: block; }
+.ff .nb-table .ln.sm { font-size: 12px; }
+@media (max-width: 560px) { .ff .nb-table { font-size: 13px; } .ff .nb-table .num { padding-left: 8px; } }
 .ff-curve svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .ff-curve polyline { fill: none; stroke: var(--accent, currentColor); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .ff-curve polygon { fill: var(--accent, currentColor); opacity: .12; }
