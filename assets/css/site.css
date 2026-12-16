@@ -865,3 +865,35 @@ table.sr-only { display: block; }
 .sd-stop { background: var(--red); top: -3px !important; height: 14px !important; }
 .sd-now { width: 10px !important; height: 10px !important; top: -1px !important; margin-left: -5px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 2px var(--surface); }
 .sd-lv { font: 500 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- research pages (16 Dec 2026): liquidations, unlock calendar ---------- */
+.rs-main { display: flex; flex-direction: column; gap: 16px; }
+.rs-sub { display: flex; gap: 6px; padding-top: 10px; flex-wrap: wrap; }
+.rs-sub a { font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); }
+.rs-sub a[aria-current="page"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.rs-sub a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rs-main .al-hero { padding-block: 6px 0; }
+.rs-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.rs-kpis .panel { padding: 14px 16px; }
+.rs-kpis .k { font-size: 12px; font-weight: 600; color: var(--muted); }
+.rs-kpis .v { font-family: var(--display); font-size: 26px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.rs-kpis .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.rs-chart { height: 220px; margin-top: 12px; }
+.rs-chart svg { display: block; width: 100%; height: 100%; }
+.rs-chart rect.sh { fill: var(--accent); }
+.rs-chart rect.lg { fill: var(--red); }
+.rs-chart rect:hover { opacity: .7; }
+.rs-chart .rs-zero { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rs-axis { position: relative; height: 18px; font-size: 11px; color: var(--muted); }
+.rs-axis span { position: absolute; top: 2px; transform: translateX(-2px); white-space: nowrap; }
+.rs-table { min-width: 460px; }
+.rs-table td.bar { width: 30%; }
+.rs-split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface2); min-width: 60px; }
+.rs-split .lg { background: var(--red); } .rs-split .sh { background: var(--accent); }
+.rs-ul tr.hl td { background: var(--warn-soft); }
+.rs-tags { display: inline-flex; gap: 4px; flex-wrap: wrap; vertical-align: 1px; }
+.rs-tag { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; white-space: nowrap; }
+.rs-tag.big { color: var(--red); background: var(--red-soft); }
+.rs-tag.ins { color: var(--violet-text); background: var(--violet-soft); }
+.rs-legend { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 560px) { .rs-kpis .v { font-size: 22px; } .rs-chart { height: 180px; } }

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Liquidations · Mintoro</title>
+<meta name="description" content="Live Binance USDT-M liquidations: the last 24 hours by coin, 7 days per hour, and the biggest single liquidations today.">
+<meta name="theme-color" content="#F5F6F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#202226" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/assets/js/theme-init.js?v=20261171"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="/assets/css/site.css?v=20261171">
+<script src="/assets/js/site.js?v=20261171" defer></script>
+<script src="/assets/js/research.js?v=20261171" defer></script>
+</head>
+<body class="dash al-page rs-page" data-research="liq">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header dash-bar">
+  <div class="wrap-wide">
+    <a class="back" href="/apps/">← Mintoro / apps</a>
+    <nav class="bot-tabs" aria-label="Choose page">
+      <a class="bot-tab" href="/apps/crypto-bot/">crypto bot</a>
+      <a class="bot-tab" href="/apps/nse-bot/">nse futures bot</a>
+      <a class="bot-tab" href="/apps/alerts/">alerts</a>
+      <a class="bot-tab" href="/apps/research/liquidations/" aria-current="page">research</a>
+    </nav>
+    <button class="theme-btn" type="button" data-theme-toggle data-theme-long aria-label="Switch theme"><svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span class="label">Dark</span></button>
+  </div>
+</header>
+<main id="main" class="wrap al-main rs-main">
+  <nav class="rs-sub" aria-label="Research pages">
+    <a href="/apps/research/liquidations/" aria-current="page">Liquidations</a>
+    <a href="/apps/research/unlocks/">Unlock calendar</a>
+  </nav>
+  <section class="al-hero">
+    <h1>Liquidations <span class="sub">Binance USDT-M perpetuals</span></h1>
+    <p class="run-line" aria-live="polite"><span class="dot off" data-r="dot"></span><span data-r="runtext">connecting…</span> · <span data-r="since">—</span></p>
+  </section>
+  <div class="rs-kpis">
+    <div class="panel"><div class="k">Longs liquidated · 24 h</div><div class="v red" data-r="long24">—</div><div class="s">forced sells</div></div>
+    <div class="panel"><div class="k">Shorts liquidated · 24 h</div><div class="v accent" data-r="short24">—</div><div class="s">forced buys</div></div>
+    <div class="panel"><div class="k">Whole market · 24 h</div><div class="v" data-r="count24">—</div><div class="s" data-r="ratio24">—</div></div>
+  </div>
+  <section class="panel rs-chart-panel" aria-label="Liquidations per hour, last 7 days">
+    <div class="label-row"><span>Per hour · last 7 days · <span class="accent">shorts above</span>, <span class="red">longs below</span></span><span data-r="chartmax">—</span></div>
+    <div class="rs-chart" data-r="chart"></div>
+    <div class="rs-axis" data-r="axis" aria-hidden="true"></div>
+  </section>
+  <section class="panel" aria-label="Top 15 coins, last 24 hours">
+    <div class="label-row"><span>Top 15 coins · last 24 h</span><span>longs · shorts</span></div>
+    <div class="table-scroll"><table class="nb-table rs-table" data-r="coins"><caption class="sr-only">Liquidations by coin, last 24 hours</caption>
+      <thead><tr><th scope="col">Coin</th><th scope="col" class="num">Longs</th><th scope="col" class="num">Shorts</th><th scope="col" class="num">Total</th><th scope="col">Split</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel" aria-label="Biggest single liquidations today">
+    <div class="label-row"><span>Biggest single liquidations · today</span><span data-r="bighead">—</span></div>
+    <div class="table-scroll"><table class="nb-table rs-table" data-r="big"><caption class="sr-only">Biggest single liquidations today</caption>
+      <thead><tr><th scope="col">Time</th><th scope="col">Coin</th><th scope="col">Liquidated</th><th scope="col" class="num">Price</th><th scope="col" class="num">Size</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="dash-note" data-r="note">Binance sends at most 1 liquidation per coin per second — totals are a lower bound.</p>
+  <p class="dash-note">Recorded from Binance's public liquidation stream; rebuilt every 5 minutes. Times are IST.</p>
+</main>
+<footer class="site-footer" id="about">
+  <div class="wrap-wide">
+    <span>© 2026 Mintoro Technologies · mintoro.app</span>
+    <nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+    <span class="risk">Trading involves risk. Alerts are generated automatically and can be wrong or late; past results don't guarantee future returns. Times are IST.</span>
+  </div>
+</footer>
+</body>
+</html>
