@@ -26,6 +26,7 @@
     if (a >= 1e3) return (v / 1e3).toFixed(1) + 'K';
     return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
   }
+  function coin(sym) { return M.shortSym(sym).replace(/USD[TC]$/, ''); }       // VANAUSDT -> VANA
   function when(t) { return t ? M.dayMonth(t) + ', ' + M.hhmm(t) : '—'; }
   function setRun(ok, text) {
     q('dot').className = 'dot' + (ok ? '' : ' off');
@@ -77,7 +78,7 @@
     tb.textContent = '';
     (d.top_coins_24h || []).forEach(function (c) {
       tb.appendChild(h('tr', null,
-        h('td', { class: 'c', text: M.shortSym(c.symbol) }),
+        h('td', { class: 'c', text: coin(c.symbol) }),
         h('td', { class: 'num red', text: usd(c.long_usd) }),
         h('td', { class: 'num accent', text: usd(c.short_usd) }),
         h('td', { class: 'num', text: usd(c.long_usd + c.short_usd) }),
@@ -90,7 +91,7 @@
     (d.biggest_today || []).forEach(function (b) {
       bb.appendChild(h('tr', null,
         h('td', { class: 'd', text: M.hhmm(b.time) }),
-        h('td', { class: 'c', text: M.shortSym(b.symbol) }),
+        h('td', { class: 'c', text: coin(b.symbol) }),
         h('td', { class: 'd ' + (b.liquidated === 'long' ? 'red' : 'accent'), text: b.liquidated }),
         h('td', { class: 'num', text: M.price(b.price) }),
         h('td', { class: 'num', text: usd(b.usd) })));
@@ -117,15 +118,16 @@
       var tags = h('span', { class: 'rs-tags' },
         typeof u.pct_circulating === 'number' && u.pct_circulating >= 1 ? h('span', { class: 'rs-tag big', text: '≥1% supply' }) : null,
         u.team_or_investors ? h('span', { class: 'rs-tag ins', text: 'team / investors' }) : null);
+      // 4 columns (fits a phone): date · coin with its category and tags · % of supply · value with the tokens
       tb.appendChild(h('tr', { class: u.highlight ? 'hl' : null, title: u.note || '' },
-        h('td', { class: 'd', text: u.date ? M.dayMonth(u.date + 'T00:00:00Z') : '—' }),
-        h('td', { class: 'c', text: M.shortSym(u.symbol) }),
-        h('td', { class: 'num', text: num(u.tokens) }),
+        h('td', { class: 'd nw', text: u.date ? M.dayMonth(u.date + 'T00:00:00Z') : '—' }),
+        h('td', { class: 'c' }, h('span', { class: 'ln', text: coin(u.symbol) }),
+          h('span', { class: 'ln sm' }, (u.category || '—') + ' ', tags)),
         h('td', { class: 'num' + (u.pct_circulating >= 1 ? ' red' : ''), text: typeof u.pct_circulating === 'number' ? u.pct_circulating.toFixed(2) + '%' + (u.pct_basis === 'schedule' ? '*' : '') : '—' }),
-        h('td', { class: 'num', text: usd(u.usd_value) }),
-        h('td', { class: 'd' }, (u.category || '—') + ' ', tags)));
+        h('td', { class: 'num' }, h('span', { class: 'ln', text: usd(u.usd_value) }),
+          h('span', { class: 'ln sm', text: num(u.tokens) + ' tokens' }))));
     });
-    if (!list.length) tb.appendChild(h('tr', null, h('td', { colspan: '6', class: 'muted', text: 'No cliff unlock for a Binance perpetual in the next 30 days in the data.' })));
+    if (!list.length) tb.appendChild(h('tr', null, h('td', { colspan: '4', class: 'muted', text: 'No cliff unlock for a Binance perpetual in the next 30 days in the data.' })));
     q('ucount').textContent = list.length + ' unlocks · ' + hi + ' highlighted · ' + usd(usdSum) + ' at today\'s prices';
     q('unote').textContent = (d.note || '') + (d.data_from ? ' Data from ' + d.source + ', ' + d.data_from.slice(0, 10) + '.' : '');
   }
