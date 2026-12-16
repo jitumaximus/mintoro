@@ -399,6 +399,7 @@
   }
 
   // ---------- the orb (28 Nov 2026): strategy channels in -> orb ----------
+  var chanEls = null;                                   // orb channel cards in book order (left and right columns)
   var ringC = {};                                        // strategy -> colour slot, for the orb's entry flashes
   function oxSpark(vals) {
     var c = vals.length > 1 ? M.curve(vals, 100, 22, 2) : null;
@@ -439,9 +440,12 @@
     head.appendChild(h('span', { class: mood >= 0 ? 'ox-up' : 'ox-down', text: mood >= 0 ? 'risk-on' : 'defensive' }));
 
     // channels: one per running strategy
-    var box = document.querySelector('[data-o="chans"]'), keys = books.map(function (b) { return b.name; }).join('|');
-    if (box.getAttribute('data-keys') !== keys) {
-      box.setAttribute('data-keys', keys); box.textContent = '';
+    // 16 Dec 2026: alternate left / right of the orb (1st left, 2nd right, ...) so the pairs face each other
+    var box = document.querySelector('[data-o="chans"]'), boxR = document.querySelector('[data-o="chansR"]') || box;
+    var keys = books.map(function (b) { return b.name; }).join('|');
+    if (box.getAttribute('data-keys') !== keys || !chanEls) {
+      box.setAttribute('data-keys', keys); box.textContent = ''; if (boxR !== box) boxR.textContent = '';
+      chanEls = [];
       books.forEach(function (b, i) {
         var el = h('div', { class: 'ox-chan', 'data-c': String(colorOf(b.name, i)) },
           h('div', { class: 'r1' }, h('span', { class: 'nm', text: b.name }), h('span', { class: 'st' })),
@@ -449,11 +453,11 @@
           h('div', { class: 'r2' }, h('span', { class: 'bl' }), h('span', { class: 'ch' })),
           h('div', { class: 'sb' }));
         el.style.setProperty('--bk', 'var(--c' + colorOf(b.name, i) + ')');
-        box.appendChild(el);
+        (i % 2 ? boxR : box).appendChild(el); chanEls.push(el);
       });
     }
     books.forEach(function (b, i) {
-      var el = box.children[i], ps = M.positions(b), live = ps.length > 0, u = bookUpnl(b), bal = (b.balance || 0) + u, chg = bal - (b.start_balance || 0);
+      var el = chanEls[i], ps = M.positions(b), live = ps.length > 0, u = bookUpnl(b), bal = (b.balance || 0) + u, chg = bal - (b.start_balance || 0);
       el.classList.toggle('live', live);
       el.querySelector('.st').textContent = live ? 'IN TRADE ×' + ps.length : b.watch_count ? 'ARMED ' + b.watch_count : 'SCANNING';
       el.querySelector('.bl').textContent = M.money(bal, cur);

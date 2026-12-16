@@ -2,7 +2,7 @@
    A dandelion with one spike per coin in the scan universe. A scan beam walks through every coin; armed coins glow amber;
    open trades are bright stars in their strategy's colour with live P&L. The side facing the strategy channels turns gold.
    Entries fire a beam out to the coin; exits send green / red shockwaves out of the core. Curved wires join each strategy
-   channel (left) to the orb, with pulses travelling along them. Follows the site theme (colours from the --o-* tokens of
+   channel (left and right, 16 Dec 2026) to the orb, with pulses travelling along them. Follows the site theme (colours from the --o-* tokens of
    the panel); in dark it glows additively, in light it draws with darker ink. Reduced motion: one still frame, no effects. */
 (function () {
   'use strict';
@@ -18,7 +18,7 @@
   window.MintoroOrbX = function (root) {
     var orbC = root.querySelector('[data-o="orb"]'), wireC = root.querySelector('[data-o="wires"]');
     var grid = root.querySelector('[data-o="grid"]'), cell = root.querySelector('[data-o="cell"]');
-    var chans = root.querySelector('[data-o="chans"]'), chk = root.querySelector('[data-o="check"]');
+    var chans = root.querySelector('[data-o="chans"]'), chansR = root.querySelector('[data-o="chansR"]'), chk = root.querySelector('[data-o="check"]');
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var C = {};
     function readColors() {
@@ -75,7 +75,7 @@
       var flash = C.dark ? [255, 255, 255] : C.hi;
       ps.forEach(function (p) {
         var s = uni[p.i] || '', dep = (p.z + 1) / 2, dS = (scanI - p.i + N) % N, lit = st.running ? Math.max(0, 1 - dS / 26) : 0;
-        var hot = st.hot[s] !== undefined, gold = Math.max(0, -p.X - 0.15) / 0.85;
+        var hot = st.hot[s] !== undefined, gold = Math.max(0, (chansR ? Math.abs(p.X) : -p.X) - 0.15) / 0.85;   // both sides face cards (16 Dec 2026)
         var base = mix(mix(C.text, C.cyan, 0.35), C.gold, Math.min(1, gold * 1.2));
         var c = hot ? C.amber : lit > 0 ? mix(base, flash, lit) : base;
         x.strokeStyle = rgba(c, ((0.05 + 0.22 * dep) * (hot ? 2.2 : 1) * K + lit * 0.5) * energy); x.lineWidth = hot || lit > 0.3 ? 1.1 : 0.7;
@@ -128,11 +128,19 @@
       if (getComputedStyle(wireC).display === 'none') return;
       var gr = grid.getBoundingClientRect(), oc = cell.getBoundingClientRect(), oR = orbC.getBoundingClientRect();
       var cx = oR.left - gr.left + oR.width / 2, cy = oR.top - gr.top + oR.height / 2, R = Math.min(oR.width * 0.44, oR.height * 0.45);
-      var ch = chans.children;
-      for (var i = 0; i < ch.length; i++) {
-        var r = ch[i].getBoundingClientRect(), sx = r.right - gr.left, sy = r.top - gr.top + r.height / 2, c = C.book[(+ch[i].getAttribute('data-c') || 0) % 6];
-        var ang = Math.PI + (i - (ch.length - 1) / 2) * 0.22, ex = cx + Math.cos(ang) * R * 0.9, ey = cy + Math.sin(ang) * R * 0.9, m = sx + (ex - sx) * 0.55;
-        var busy = ch[i].classList.contains('live');
+      // 16 Dec 2026: left cards wire in from the left (angle pi), right cards mirror them from the right (angle 0)
+      var all = [];
+      [chans, chansR].forEach(function (box, side) {
+        if (!box) return;
+        var n = box.children.length;
+        for (var j = 0; j < n; j++) all.push({ el: box.children[j], right: side === 1, k: j - (n - 1) / 2 });
+      });
+      for (var i = 0; i < all.length; i++) {
+        var it = all[i], r = it.el.getBoundingClientRect(), c = C.book[(+it.el.getAttribute('data-c') || 0) % 6];
+        var sx = (it.right ? r.left : r.right) - gr.left, sy = r.top - gr.top + r.height / 2;
+        var ang = it.right ? it.k * 0.22 : Math.PI - it.k * 0.22,   // top card -> upper side: wires no longer cross
+            ex = cx + Math.cos(ang) * R * 0.9, ey = cy + Math.sin(ang) * R * 0.9, m = sx + (ex - sx) * 0.55;
+        var busy = it.el.classList.contains('live');
         x.strokeStyle = rgba(c, busy ? .85 : .45); x.lineWidth = busy ? 1.8 : 1.1;
         x.beginPath(); x.moveTo(sx, sy); x.bezierCurveTo(m, sy, m, ey, ex, ey); x.stroke();
         x.fillStyle = rgba(c, 1); x.beginPath(); x.arc(sx, sy, 2.5, 0, TAU); x.fill(); x.beginPath(); x.arc(ex, ey, 3, 0, TAU); x.fill();
