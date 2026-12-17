@@ -579,6 +579,10 @@
         ? (sp || '') + (sm === null ? '' : ' · ' + mpct(sm) + (sm > 0 ? ' locked' : ''))      // distance only, no level
         : (cs ? 'close ' + where + M.price(p.close_stop) : M.price(p.stop)) + (sp === null ? '' : sm === null ? ' (' + sp + ')'
           : ' (price ' + sp + ' · ' + mpct(sm) + (sm > 0 ? ' locked' : '') + ')');
+      if (p.trail_on) {                                  // 17 Dec 2026: FUNDING FLUSH profit trail
+        el.querySelector('[data-x="stop"]').textContent += ' · trail on' +
+          (typeof p.locked_pct === 'number' ? ', locks ' + M.pct(p.locked_pct, true) : '');
+      }
       el.querySelector('[data-x="hard-t"]').hidden = el.querySelector('[data-x="hard"]').hidden = !cs;
       el.querySelector('[data-x="hard"]').textContent = cs ? M.price(p.stop) +
         (p.entry ? ' (' + (Math.abs(p.stop / p.entry - 1) * 100).toFixed(2) + '%)' : '') : '';
@@ -599,8 +603,12 @@
       el.querySelector('[data-x="exit"]').textContent = ex;
       var mg = el.querySelector('[data-x="margin"]');            // margin the position ties up, bottom right
       mg.hidden = typeof p.margin !== 'number';
-      mg.textContent = typeof p.margin === 'number' ? M.money(p.margin, cur) : '';
-      mg.setAttribute('aria-label', 'Margin ' + mg.textContent);
+      mg.textContent = '';
+      if (typeof p.margin === 'number') {                // 17 Dec 2026: labelled
+        mg.appendChild(h('span', { class: 'mg-k', text: 'Margin ' }));
+        mg.appendChild(document.createTextNode(M.money(p.margin, cur)));
+      }
+      mg.setAttribute('aria-label', mg.textContent);
     });
   }
 
