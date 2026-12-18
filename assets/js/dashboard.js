@@ -579,6 +579,9 @@
         ? (sp || '') + (sm === null ? '' : ' · ' + mpct(sm) + (sm > 0 ? ' locked' : ''))      // distance only, no level
         : (cs ? 'close ' + where + M.price(p.close_stop) : M.price(p.stop)) + (sp === null ? '' : sm === null ? ' (' + sp + ')'
           : ' (price ' + sp + ' · ' + mpct(sm) + (sm > 0 ? ' locked' : '') + ')');
+      if (p.trail_rule === '15m') {                      // 18 Dec 2026: SNAP-BACK 3% follows each 15m candle
+        el.querySelector('[data-x="stop"]').textContent += ' · trailing (15m candles)';
+      }
       if (p.trail_on) {                                  // 17 Dec 2026: FUNDING FLUSH profit trail
         el.querySelector('[data-x="stop"]').textContent += ' · trail on' +
           (typeof p.locked_pct === 'number' ? ', locks ' + M.pct(p.locked_pct, true) : '');
