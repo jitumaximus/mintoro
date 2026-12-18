@@ -1,10 +1,10 @@
-/* Trade alerts page (design A, timeline feed): polls api.mintoro.app/v1/alerts every 30 s (read-only).
+/* Trade alerts page (design A, timeline feed): polls api.mintoro.app/v1/alerts every 60 s (read-only; 30 s until 18 Dec 2026).
    Confidence (16 Dec 2026): the bot's score at alert time (live outcomes only) on each card + a minimum filter.
    Filters (market, strategy, min confidence, fresh only) are remembered in localStorage; days are grouped in IST. */
 (function () {
   'use strict';
   var M = window.Mintoro, h = M.h;
-  var URL = 'https://api.mintoro.app/v1/alerts', POLL_MS = 30000, KEY = 'mintoro-alert-filters';
+  var URL = 'https://api.mintoro.app/v1/alerts', POLL_MS = 60000, KEY = 'mintoro-alert-filters';
   var F = { bot: 'nse', strategy: '', fresh: false, minconf: 0 };
   try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) Object.assign(F, saved); } catch (e) { /* defaults */ }
   if (location.hash === '#nse' || location.hash === '#crypto') F.bot = location.hash.slice(1);

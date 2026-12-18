@@ -1,9 +1,9 @@
-/* Bot terminal dashboard: polls api.mintoro.app every 5 s and animates what changed. */
+/* Bot terminal dashboard: polls api.mintoro.app (every 15 s while a paper trade is open, else 60 s; 18 Dec 2026) and
+   animates what changed. The live log comes from /v1/bots/{bot}/log, fetched only while the log panel is on screen. */
 (function () {
   'use strict';
   var M = window.Mintoro, h = M.h;
   var BOT = document.body.getAttribute('data-bot');
-  var POLL_MS = 5000;
   var DESC = {      // deliberately general: the strategy logic is not published
     'BOOK JUMP': 'Order-flow strategy (retired 23 Nov)',
     'BJ ABSORB': 'Order-flow strategy (retired 23 Nov)',
@@ -805,17 +805,18 @@
     return btn;
   }
   function dayLabel(t) { return t.slice(0, 10) === M.todayIST() ? 'Today · ' + M.dayMonth(t) : M.dayMonth(t); }
+  var logFirst = true;
   function renderLog(events) {
     var added = 0;
     events.forEach(function (e) {
       var k = evKey(e);
-      if (!state.seen[k]) { state.seen[k] = state.first ? 1 : 2; state.seenCount++; if (!state.first) added++; }
+      if (!state.seen[k]) { state.seen[k] = logFirst ? 1 : 2; state.seenCount++; if (!logFirst) added++; }
     });
     var lines = events.slice().reverse(); // oldest first, newest at the bottom
     var box = q('log'), btn = logJump();
     var keys = lines.length + ':' + (lines.length ? evKey(lines[0]) + ',' + evKey(lines[lines.length - 1]) : '');
     if (box.getAttribute('data-keys') !== keys) {
-      var stick = state.first || logAtBottom(box), top = box.scrollTop;
+      var stick = logFirst || logAtBottom(box), top = box.scrollTop;
       var frag = document.createDocumentFragment(), day = null;
       lines.forEach(function (e) {
         var d = (e.time || '').slice(0, 10);
@@ -846,6 +847,27 @@
     q('loghead').textContent = !newest || !newest.time || newest.time.slice(0, 10) === M.todayIST() ? "Today's events" : 'Latest events · ' + M.dayMonth(newest.time);
     q('loglines').textContent = lines.length + ' lines' + (first && first.time ? ' · from ' + M.dayMonth(first.time) : '');
     M.tick(q('lineno'), state.seenCount, function (v) { return 'line #' + Math.round(v); });
+    logFirst = false;
+  }
+
+  // 18 Dec 2026: the log is not in the bot payload; it is fetched from /v1/bots/{bot}/log when the panel scrolls into
+  // view, then again with each payload poll while it stays on screen (and the tab is visible)
+  var logOnScreen = false, logBusy = false;
+  function loadLog() {
+    if (logBusy || !logOnScreen || document.hidden) return;
+    logBusy = true;
+    M.fetchLog(BOT).then(function (d) { logBusy = false; renderLog(d.events || []); },
+      function () { logBusy = false; /* keep the last lines */ });
+  }
+  function watchLog() {
+    var box = q('log');
+    if (!box) return;
+    if (!window.IntersectionObserver) { logOnScreen = true; loadLog(); return; }
+    new IntersectionObserver(function (ents) {
+      var was = logOnScreen;
+      logOnScreen = ents.some(function (e) { return e.isIntersecting; });
+      if (logOnScreen && !was) loadLog();
+    }).observe(box);
   }
 
   // ---------- equity ----------
@@ -1249,7 +1271,8 @@
     renderWatch(books.filter(isRunning));
     renderOrb(d, books.filter(isRunning), events);
     if (!nRunAll) q('orbtext').textContent = 'No strategy running · all strategies retired';
-    var skipped = events.slice(0, 40).filter(function (e) { return e.kind === 'SKIP' || e.kind === 'RSI1H_SKIP'; }).length;
+    var skipped = typeof d.skipped_recent === 'number' ? d.skipped_recent :
+      events.slice(0, 40).filter(function (e) { return e.kind === 'SKIP' || e.kind === 'RSI1H_SKIP'; }).length;
     M.tick(q('skipped'), skipped, function (v) { return String(Math.round(v)); });
     var last = events.filter(function (e) { return e.kind === 'EXIT'; })[0];
     var lc = q('lastclose');
@@ -1261,7 +1284,7 @@
     renderMargin(books);
     renderHeroSpark(d);
     orbFlashes(events);
-    renderLog(events);
+    if (d.log === undefined) renderLog(events); else loadLog();     // new API: events = the newest entries / exits only
     renderEquity(d);
     renderDaily(d);
     renderPast(d);
@@ -1400,11 +1423,12 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (window.MintoroOrbX && q('orbx')) orb = orbX = window.MintoroOrbX(q('orbx'));
     else if (window.MintoroOrb && q('orb')) orb = window.MintoroOrb(q('orb'));
-    M.poll(BOT, POLL_MS, render, failed);
+    M.poll(BOT, render, failed);
+    watchLog();
     setInterval(cycleHot, 1500);
   });
 
-  // ---------- nav bell: fresh alerts of this bot (15 Dec 2026), /v1/alerts/summary every 30 s ----------
+  // ---------- nav bell: fresh alerts of this bot (15 Dec 2026), /v1/alerts/summary every 120 s (18 Dec 2026) ----------
   (function () {
     var bell = document.querySelector('[data-bell]'), n = bell && bell.querySelector('[data-bell-n]');
     if (!bell || !n) return;
@@ -1419,6 +1443,6 @@
         }, function () { /* keep the last count */ });
     }
     run();
-    setInterval(function () { if (!document.hidden) run(); }, 30000);
+    setInterval(function () { if (!document.hidden) run(); }, 120000);
   })();
 })();

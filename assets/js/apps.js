@@ -154,11 +154,11 @@
   }
   document.addEventListener('DOMContentLoaded', function () {
     ['crypto', 'nse'].forEach(function (bot) {
-      M.poll(bot, 5000, function (d) { render(bot, d); }, function () { failed(bot); });
+      M.poll(bot, function (d) { render(bot, d); }, function () { failed(bot); });   // 15 s with a trade open, else 60 s
     });
   });
 
-  // ---------- Trade Alerts card (15 Dec 2026): counts from /v1/alerts every 30 s ----------
+  // ---------- Trade Alerts card (15 Dec 2026): counts from /v1/alerts/summary every 120 s (18 Dec 2026, was 30 s) ----------
   (function () {
     var card = document.querySelector('[data-app="alerts"]');
     if (!card) return;
@@ -178,6 +178,6 @@
         }, function () { q(card, 'dot').className = 'dot off'; set('status', 'reconnecting…'); });
     }
     run();
-    setInterval(function () { if (!document.hidden) run(); }, 30000);
+    setInterval(function () { if (!document.hidden) run(); }, 120000);
   })();
 })();

@@ -66,7 +66,7 @@
     pill(okC !== false && okN !== false);
   }
   document.addEventListener('DOMContentLoaded', function () {
-    M.poll('crypto', 5000, function (d) { okC = true; heroCrypto(d); cardStat('crypto', d); pill(okN !== false); }, function () { failed('crypto'); });
-    M.poll('nse', 10000, function (d) { okN = true; cardStat('nse', d); pill(okC !== false); }, function () { failed('nse'); });
+    M.poll('crypto', function (d) { okC = true; heroCrypto(d); cardStat('crypto', d); pill(okN !== false); }, function () { failed('crypto'); });
+    M.poll('nse', function (d) { okN = true; cardStat('nse', d); pill(okC !== false); }, function () { failed('nse'); });
   });
 })();

@@ -156,18 +156,31 @@
         return r.json();
       });
   }
-  // Poll every `ms`; pause while the tab is hidden. onData(data), onError(err).
-  function poll(bot, ms, onData, onError) {
-    var timer = null, busy = false;
+  // 18 Dec 2026: poll every 15 s while any paper trade is open, every 60 s otherwise (the payload's
+  // totals.open_positions); paused while the tab is hidden, one fetch as soon as it shows again. onData(data), onError(err).
+  var POLL_OPEN_MS = 15000, POLL_FLAT_MS = 60000;
+  function hasOpen(d) { return !!(d && d.totals && d.totals.open_positions > 0); }
+  function poll(bot, onData, onError) {
+    var timer = null, busy = false, ms = POLL_FLAT_MS;
     function run() {
       if (busy) return;
       busy = true;
-      fetchBot(bot).then(function (d) { busy = false; onData(d); }, function (e) { busy = false; onError(e); });
+      clearTimeout(timer);
+      fetchBot(bot).then(function (d) {
+        busy = false; ms = hasOpen(d) ? POLL_OPEN_MS : POLL_FLAT_MS; schedule(); onData(d);
+      }, function (e) { busy = false; schedule(); onError(e); });
     }
-    function schedule() { clearInterval(timer); timer = setInterval(function () { if (!document.hidden) run(); }, ms); }
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (document.hidden) schedule(); else run(); }, ms);
+    }
     document.addEventListener('visibilitychange', function () { if (!document.hidden) run(); });
     run();
-    schedule();
+  }
+  // the live log on its own (GET /v1/bots/{bot}/log), for the dashboards while the log panel is on screen
+  function fetchLog(bot) {
+    return fetch(API + bot + '/log', { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   }
 
   // Most relevant watch items: round-robin over each book's list (already sorted best-first by the API).
@@ -229,7 +242,7 @@
     isDark: isDark, reduced: function () { return !!(reduced && reduced.matches); },
     clockIST: clockIST, todayIST: todayIST, hhmm: hhmm, dayMonth: dayMonth,
     money: money, price: price, pct: pct, shortSym: shortSym, h: h, setText: setText, tick: tick, curve: curve,
-    fetchBot: fetchBot, poll: poll, topWatch: topWatch, watchNote: watchNote, sumWatch: sumWatch,
+    fetchBot: fetchBot, fetchLog: fetchLog, hasOpen: hasOpen, poll: poll, topWatch: topWatch, watchNote: watchNote, sumWatch: sumWatch,
     todayPnl: todayPnl, nseMarketOpen: nseMarketOpen, positions: positions, tradesLabel: tradesLabel
   };
 

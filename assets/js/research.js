@@ -7,7 +7,7 @@
   var M = window.Mintoro, h = M.h;
   var PAGE = document.body.getAttribute('data-research');
   var API = 'https://api.mintoro.app/v1/research/' + (PAGE === 'liq' ? 'liquidations' : 'unlocks');
-  var POLL_MS = PAGE === 'liq' ? 60000 : 600000;
+  var POLL_MS = PAGE === 'liq' ? 300000 : 600000;     // 18 Dec 2026: liquidations every 5 min, as the API rebuilds them
   function q(f) { return document.querySelector('[data-r="' + f + '"]'); }
   function usd(v) {                                   // $1.23M / $456K / $789
     if (typeof v !== 'number' || isNaN(v)) return '—';
