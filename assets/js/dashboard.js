@@ -36,16 +36,19 @@
     'BULL FLAG MIDLINE': 'Hourly bull flags, bought back above the midline · up to 3 trades · held up to 2 days',
     'BEAR FLAG MIDLINE': 'Hourly bear flags, shorted back below the midline · up to 3 trades · held up to 2 days',
     'FUNDING FLUSH': 'Shorts coins 5 min after a funding settlement at −0.10% or lower after a 4h drop · up to 4 · out within 60 min',
-    '4H BREADTH BREAKOUT': 'Trades 4h breakouts of the top 50 when at least 25% break out the same way · up to 5 · trailing stop'
+    '4H BREADTH BREAKOUT': 'Trades 4h breakouts of the top 50 when at least 25% break out the same way · up to 5 · trailing stop',
+    // 19 Dec 2026
+    'MOMENTUM 15M': 'Follows a top-100 coin that moves 10% more than the market in 15 min · up to 4 · out after 60 min'
   };
-  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'FIB 61.8 LONG': 'FL', 'FIB 61.8 SHORT': 'FS', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD', 'BIG GAP SHORT': 'GS', 'SNAP-BACK 3%': 'SB', 'BULL FLAG MIDLINE': 'BF', 'BEAR FLAG MIDLINE': 'RF', 'FUNDING FLUSH': 'FF', '4H BREADTH BREAKOUT': '4B' };
+  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'FIB 61.8 LONG': 'FL', 'FIB 61.8 SHORT': 'FS', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD', 'BIG GAP SHORT': 'GS', 'SNAP-BACK 3%': 'SB', 'BULL FLAG MIDLINE': 'BF', 'BEAR FLAG MIDLINE': 'RF', 'FUNDING FLUSH': 'FF', '4H BREADTH BREAKOUT': '4B', 'MOMENTUM 15M': 'MM' };
   var KIND = { ENTRY: 'ENTER', RSI1H_SIGNAL: 'SIGNAL', RSI1H_SKIP: 'SKIP', RSI1H_SCAN: 'SCAN', POC_ORDER: 'ORDER', POC_FILLED: 'FILL',
     POC_MISSED: 'MISS', POC_ORDER_CANCELLED: 'CANCEL', RSI1H_STOP_WIDENED: 'STOP', BREAKEVEN: 'BE', POC_BUILT: 'POC', STARTED: 'START', PARTIAL: 'HALF' };
 
   // colour follows the book, never its position (six validated slots, site.css --c0..--c5)
   var COLOR = { 'LONG BOOK': 0, 'SHORT BOOK': 4, '1H RSI LONG': 0, '1H RSI SHORT': 1, 'EMA20 LONG': 2, 'EMA20 SHORT': 3,
     '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5, 'FIB 61.8 LONG': 0, 'FIB 61.8 SHORT': 1,
-    'FUNDING FLUSH': 5, '4H BREADTH BREAKOUT': 2 };     // 16 Dec 2026: the two running crypto books, fixed
+    'FUNDING FLUSH': 5, '4H BREADTH BREAKOUT': 2,       // 16 Dec 2026: the running crypto books, fixed
+    'MOMENTUM 15M': 3 };                                // 19 Dec 2026
   // 15 Dec 2026: the NSE 2H RSI books stopped paper trading (their signals continue as alerts)
   function descOf(b) {
     if (BOT === 'nse' && b.state === 'retired' && /^2H RSI/.test(b.name)) return DESC[b.name] + ' (paper trading retired 15 Dec; signals continue as alerts)';
@@ -1296,9 +1299,9 @@
     if (BOT === 'nse') renderStraddle(d.straddle);
     state.first = false;
   }
-  // 16 Dec 2026: the closed trades of FUNDING FLUSH and 4H BREADTH BREAKOUT, newest first (their books' equity points:
+  // 16 Dec 2026: the closed trades of FUNDING FLUSH and 4H BREADTH BREAKOUT (+ MOMENTUM 15M, 19 Dec), newest first (their books' equity points:
   // one per finished trade, the half exit included in it)
-  var CT_BOOKS = { 'FUNDING FLUSH': 1, '4H BREADTH BREAKOUT': 1 };
+  var CT_BOOKS = { 'FUNDING FLUSH': 1, '4H BREADTH BREAKOUT': 1, 'MOMENTUM 15M': 1 };
   function renderClosed(books) {
     var box = q('ct');
     if (!box) return;
