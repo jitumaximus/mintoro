@@ -35,7 +35,7 @@
     'SNAP-BACK 3%': 'Fades 3% 15-minute moves vs the market, cash intraday · up to 2 at once · 60-min hold',
     'BULL FLAG MIDLINE': 'Hourly bull flags, bought back above the midline · up to 3 trades · held up to 2 days',
     'BEAR FLAG MIDLINE': 'Hourly bear flags, shorted back below the midline · up to 3 trades · held up to 2 days',
-    'FUNDING FLUSH': 'Shorts coins 5 min after a funding settlement at −0.10% or lower after a 4h drop · up to 4 · out within 60 min',
+    'FUNDING FLUSH': 'Shorted coins 5 min after a funding settlement at −0.10% or lower after a 4h drop · retired 20 Dec 2026',
     '4H BREADTH BREAKOUT': 'Trades 4h breakouts of the top 50 when at least 25% break out the same way · up to 5 · trailing stop',
     // 19 Dec 2026
     'MOMENTUM 15M': 'Follows a top-100 coin that moves 10% more than the market in 15 min · up to 4 · out after 60 min'
@@ -1301,7 +1301,7 @@
   }
   // 16 Dec 2026: the closed trades of FUNDING FLUSH and 4H BREADTH BREAKOUT (+ MOMENTUM 15M, 19 Dec), newest first (their books' equity points:
   // one per finished trade, the half exit included in it)
-  var CT_BOOKS = { 'FUNDING FLUSH': 1, '4H BREADTH BREAKOUT': 1, 'MOMENTUM 15M': 1 };
+  var CT_BOOKS = { '4H BREADTH BREAKOUT': 1, 'MOMENTUM 15M': 1 };      // 20 Dec 2026: FUNDING FLUSH retired
   function renderClosed(books) {
     var box = q('ct');
     if (!box) return;
