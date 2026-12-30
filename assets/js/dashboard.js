@@ -37,10 +37,12 @@
     'BEAR FLAG MIDLINE': 'Hourly bear flags, shorted back below the midline · up to 3 trades · held up to 2 days',
     'FUNDING FLUSH': 'Shorted coins 5 min after a funding settlement at −0.10% or lower after a 4h drop · retired 20 Dec 2026',
     '4H BREADTH BREAKOUT': 'Trades 4h breakouts of the top 50 when at least 25% break out the same way · up to 5 · trailing stop',
-    // 19 Dec 2026
-    'MOMENTUM 15M': 'Follows a top-100 coin that moves 10% more than the market in 15 min · up to 4 · out after 60 min'
+    // 19 Dec 2026; 30 Dec 2026: split into a LONG and a SHORT book, the first one retired as v1
+    'MOMENTUM 15M v1 (60-min exit)': 'Followed a top-100 coin that moved 10% more than the market in 15 min, both sides · up to 4 · out after 60 min · retired 30 Dec 2026',
+    'MOMENTUM 15M LONG': 'Buys a top-100 coin that rises 10% more than the market in 15 min · up to 4 · breakeven at +8%, 15% trail, out after 72 h',
+    'MOMENTUM 15M SHORT': 'Shorts a top-100 coin that falls 10% more than the market in 15 min · up to 4 · breakeven at +8%, 15% trail, out after 72 h'
   };
-  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'FIB 61.8 LONG': 'FL', 'FIB 61.8 SHORT': 'FS', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD', 'BIG GAP SHORT': 'GS', 'SNAP-BACK 3%': 'SB', 'BULL FLAG MIDLINE': 'BF', 'BEAR FLAG MIDLINE': 'RF', 'FUNDING FLUSH': 'FF', '4H BREADTH BREAKOUT': '4B', 'MOMENTUM 15M': 'MM' };
+  var ICON = { 'LONG BOOK': 'LB', 'SHORT BOOK': 'SB', 'EMA20 LONG': 'EL', 'EMA20 SHORT': 'ES', '4H RETRACE LONG': '4L', '4H RETRACE SHORT': '4S', 'FIB 61.8 LONG': 'FL', 'FIB 61.8 SHORT': 'FS', 'POC RETURN': 'POC', '1H RSI LONG': 'RL', '1H RSI SHORT': 'RS', '2H RSI SHORT': '2S', '2H RSI LONG': '2L', '1H BREAKOUT': 'BO', '1H BREAKDOWN': 'BD', 'BIG GAP SHORT': 'GS', 'SNAP-BACK 3%': 'SB', 'BULL FLAG MIDLINE': 'BF', 'BEAR FLAG MIDLINE': 'RF', 'FUNDING FLUSH': 'FF', '4H BREADTH BREAKOUT': '4B', 'MOMENTUM 15M v1 (60-min exit)': 'MM', 'MOMENTUM 15M LONG': 'ML', 'MOMENTUM 15M SHORT': 'MS' };
   var KIND = { ENTRY: 'ENTER', RSI1H_SIGNAL: 'SIGNAL', RSI1H_SKIP: 'SKIP', RSI1H_SCAN: 'SCAN', POC_ORDER: 'ORDER', POC_FILLED: 'FILL',
     POC_MISSED: 'MISS', POC_ORDER_CANCELLED: 'CANCEL', RSI1H_STOP_WIDENED: 'STOP', BREAKEVEN: 'BE', POC_BUILT: 'POC', STARTED: 'START', PARTIAL: 'HALF' };
 
@@ -48,7 +50,7 @@
   var COLOR = { 'LONG BOOK': 0, 'SHORT BOOK': 4, '1H RSI LONG': 0, '1H RSI SHORT': 1, 'EMA20 LONG': 2, 'EMA20 SHORT': 3,
     '4H RETRACE LONG': 4, '4H RETRACE SHORT': 5, 'FIB 61.8 LONG': 0, 'FIB 61.8 SHORT': 1,
     'FUNDING FLUSH': 5, '4H BREADTH BREAKOUT': 2,       // 16 Dec 2026: the running crypto books, fixed
-    'MOMENTUM 15M': 3 };                                // 19 Dec 2026
+    'MOMENTUM 15M v1 (60-min exit)': 3, 'MOMENTUM 15M LONG': 3, 'MOMENTUM 15M SHORT': 1 };   // 30 Dec 2026
   // 15 Dec 2026: the NSE 2H RSI books stopped paper trading (their signals continue as alerts)
   function descOf(b) {
     if (BOT === 'nse' && b.state === 'retired' && /^2H RSI/.test(b.name)) return DESC[b.name] + ' (paper trading retired 15 Dec; signals continue as alerts)';
@@ -460,6 +462,7 @@
           h('div', { class: 'sp' }),
           h('div', { class: 'r2' }, h('span', { class: 'bl' }), h('span', { class: 'ch' })),
           h('div', { class: 'sb' }),
+          h('div', { class: 'sx' }),
           h('div', { class: 'nt' }));
         el.style.setProperty('--bk', 'var(--c' + colorOf(b.name, i) + ')');
         (i % 2 ? boxR : box).appendChild(el); chanEls.push(el);
@@ -476,6 +479,15 @@
       el.querySelector('.sb').textContent = b.trades + ' trades · ' + b.wins + 'W/' + b.losses + 'L' + (live ? ' · ' + ps.map(function (p) { return M.shortSym(p.symbol); }).join(' ') : '');
       var sp = el.querySelector('.sp'), cv = bookCurve(b), sk = cv.map(function (v) { return v.toFixed(2); }).join(',');
       if (sp.getAttribute('data-keys') !== sk) { sp.setAttribute('data-keys', sk); sp.innerHTML = oxSpark(cv); }
+      var sx = el.querySelector('.sx'), st = b.stats;       // 30 Dec 2026: MOMENTUM 15M LONG / SHORT stats
+      sx.hidden = !st;
+      if (st) {
+        sx.textContent = 'win ' + (st.win_pct === null ? '—' : st.win_pct.toFixed(0) + '%') +
+          ' · avg ' + (st.avg_net_pct === null ? '—' : M.pct(st.avg_net_pct, true)) +
+          ' · max DD ' + (typeof st.max_dd_pct === 'number' ? st.max_dd_pct.toFixed(1) + '%' : '—') +
+          ' · funding ' + (typeof st.funding_total === 'number' ? M.money(-st.funding_total, cur, { signed: true }) : '—');
+        sx.title = 'Win rate, average net % of margin per trade, max drawdown of the closed-trade balance, funding received (+) / paid (−)';
+      }
       var nt = el.querySelector('.nt');                     // 16 Dec 2026: the book's own note (FLUSH / BREADTH)
       nt.textContent = b.note || '';
       nt.hidden = !b.note;
@@ -585,6 +597,12 @@
       if (p.trail_rule === '15m') {                      // 18 Dec 2026: SNAP-BACK 3% follows each 15m candle
         el.querySelector('[data-x="stop"]').textContent += ' · trailing (15m candles)';
       }
+      if (typeof p.active_stop === 'number') {           // 30 Dec 2026: MOMENTUM 15M LONG / SHORT
+        el.querySelector('[data-x="stop"]').textContent = M.price(p.stop) + (p.breakeven_at ? ' (breakeven)' : '') +
+          (typeof p.trail === 'number' ? ' · trail ' + M.price(p.trail) : '') +
+          ' · active: ' + (p.active_kind === 'TRAIL' ? 'trail' : p.breakeven_at ? 'breakeven' : 'stop') + ' ' + M.price(p.active_stop) +
+          (p.entry ? ' (' + M.pct((p.active_stop / p.entry - 1) * 100 * (p.side === 'short' ? -1 : 1), true) + ')' : '');
+      }
       if (p.trail_on) {                                  // 17 Dec 2026: FUNDING FLUSH profit trail
         el.querySelector('[data-x="stop"]').textContent += ' · trail on' +
           (typeof p.locked_pct === 'number' ? ', locks ' + M.pct(p.locked_pct, true) : '');
@@ -603,7 +621,9 @@
       el.querySelector('[data-x="loss"]').textContent = !loss ? '' : p.loss_pct > 0
         ? '−' + p.loss_pct.toFixed(1) + '% of book' : '+' + (-p.loss_pct).toFixed(1) + '% of book locked in';
       // 16 Dec 2026: FUNDING FLUSH exits by a set time; 4H BREADTH BREAKOUT closes half at +2.5R
-      var ex = p.exit_by ? 'by ' + M.hhmm(p.exit_by) + ' IST' : p.half_closed
+      var ex = typeof p.time_left_h === 'number'          // 30 Dec 2026: MOMENTUM 15M LONG / SHORT, 72 h limit
+        ? Math.floor(p.time_left_h) + 'h ' + Math.round((p.time_left_h % 1) * 60) + 'm left · by ' + M.dayMonth(p.exit_by) + ' ' + M.hhmm(p.exit_by) + ' IST'
+        : p.exit_by ? 'by ' + M.hhmm(p.exit_by) + ' IST' : p.half_closed
         ? 'half closed · ' + M.money(p.realised_pnl || 0, cur, { signed: true }) + ' banked' : '';
       el.querySelector('[data-x="exit-t"]').hidden = el.querySelector('[data-x="exit"]').hidden = !ex;
       el.querySelector('[data-x="exit"]').textContent = ex;
@@ -754,7 +774,7 @@
   function tradeBar(el, p) {
     var bar = el.querySelector('.tbar');
     if (rBar(el, p)) { bar.hidden = true; return; }
-    var stop = typeof p.close_stop === 'number' ? p.close_stop
+    var stop = typeof p.active_stop === 'number' ? p.active_stop : typeof p.close_stop === 'number' ? p.close_stop
       : typeof p.close_stop_pct === 'number' && p.entry ? p.entry * (1 - (p.side === 'short' ? -1 : 1) * p.close_stop_pct / 100)
       : p.stop, now = p.mark_price, entry = p.entry;
     if (typeof stop !== 'number' || typeof now !== 'number' || typeof entry !== 'number' || !entry) { bar.hidden = true; return; }
@@ -1301,7 +1321,7 @@
   }
   // 16 Dec 2026: the closed trades of FUNDING FLUSH and 4H BREADTH BREAKOUT (+ MOMENTUM 15M, 19 Dec), newest first (their books' equity points:
   // one per finished trade, the half exit included in it)
-  var CT_BOOKS = { '4H BREADTH BREAKOUT': 1, 'MOMENTUM 15M': 1 };      // 20 Dec 2026: FUNDING FLUSH retired
+  var CT_BOOKS = { '4H BREADTH BREAKOUT': 1, 'MOMENTUM 15M LONG': 1, 'MOMENTUM 15M SHORT': 1 };   // 30 Dec 2026
   function renderClosed(books) {
     var box = q('ct');
     if (!box) return;
